@@ -1,6 +1,7 @@
 import type { DB } from '../db.ts';
 import type { BurrowModule } from '../module.ts';
 import { habitsFrom } from '../daily-habits.ts';
+import { liveOnly } from '../features.ts';
 import { scriptorium } from './scriptorium/index.ts';
 import { owlery } from './owlery/index.ts';
 import { grocery } from './grocery/index.ts';
@@ -20,8 +21,9 @@ import { map } from './map/index.ts';
  */
 export const MODULES: BurrowModule[] = [scriptorium, owlery, grocery, calendar, music, pensieve, tasks, map];
 
-// Tasks asks the registered modules for the daily habits they keep (the contract's `dailyHabits`).
-habitsFrom(() => MODULES);
+// Tasks asks the registered modules for the daily habits they keep (the contract's `dailyHabits`);
+// a module the house turned off keeps none on anyone's list (M6).
+habitsFrom(() => liveOnly(MODULES));
 
 export function moduleById(id: string): BurrowModule | undefined {
   return MODULES.find((m) => m.id === id);

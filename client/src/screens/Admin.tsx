@@ -34,6 +34,7 @@ import { TasksKeeperArea } from './TasksKeeper.tsx';
 import { MusicKeeperArea } from './Music.tsx';
 import { SetupArea } from './Setup.tsx';
 import { AddPersonWizard, FreshStartCard, RemovePerson } from './PeopleSetup.tsx';
+import { featureOffHrefs } from '../features.ts';
 
 type AdminView = 'setup' | 'people' | 'memory' | 'map' | 'tasks' | 'stats' | 'history' | 'keys' | 'music';
 type PersonForm = {
@@ -69,6 +70,14 @@ const AREAS: { id: AdminView; label: string; note: string }[] = [
   { id: 'keys', label: 'Agent keys', note: 'careful access' },
 ];
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** The areas that belong to one feature, by the feature's menu address (Setup, M6). */
+const AREA_FEATURE: Partial<Record<AdminView, string>> = { memory: '/remembrall', map: '/map', music: '/music', tasks: '/tasks' };
+
+/** The desk's areas, less those of a feature the house turned off: their API is gone while it is off. */
+export function adminAreas(offHrefs: readonly string[] = []): typeof AREAS {
+  return AREAS.filter((area) => !offHrefs.includes(AREA_FEATURE[area.id] ?? ''));
+}
 
 /**
  * `/admin#bread` opens on the bread pane. Only an area that exists is honoured;
@@ -330,9 +339,13 @@ export function RemembrallMoved() {
 }
 
 export function Admin({ remembrall }: { remembrall?: Person['remembrall'] } = {}) {
-  const [view, setView] = useState<AdminView>(() =>
+  const [chosen, setView] = useState<AdminView>(() =>
     adminViewFromHash(typeof window === 'undefined' ? '' : window.location.hash),
   );
+  const areas = adminAreas(featureOffHrefs());
+  const open = (id: AdminView) => areas.some((area) => area.id === id);
+  // An area whose feature is off is not on the desk; the desk opens where it always has.
+  const view: AdminView = open(chosen) ? chosen : 'people';
   const areasRef = useRef<HTMLElement>(null);
 
   // A link to another area (Setup's "Bring devices onto the Map →" is /admin#map) switches to it.
@@ -361,7 +374,7 @@ export function Admin({ remembrall }: { remembrall?: Person['remembrall'] } = {}
         <a className="cta quiet" href="/wall-settings">The kitchen wall</a>
       </p>
       <nav ref={areasRef} className="ad-areas" aria-label="Keeper's Desk areas">
-        {AREAS.map((area) => (
+        {areas.map((area) => (
           <button
             className="ad-area"
             type="button"
@@ -379,10 +392,10 @@ export function Admin({ remembrall }: { remembrall?: Person['remembrall'] } = {}
       <div className="ad-work">
         <div hidden={view !== 'setup'}><SetupArea /></div>
         <div hidden={view !== 'people'}><PeopleArea /></div>
-        <div hidden={view !== 'memory'}>{remembrall === 'decks' ? <RemembrallMoved /> : <RemembrallArea />}</div>
-        <div hidden={view !== 'map'}><KeeperMapArea /></div>
-        <div hidden={view !== 'music'}><MusicKeeperArea /></div>
-        <div hidden={view !== 'tasks'}><TasksKeeperArea /></div>
+        {open('memory') ? <div hidden={view !== 'memory'}>{remembrall === 'decks' ? <RemembrallMoved /> : <RemembrallArea />}</div> : null}
+        {open('map') ? <div hidden={view !== 'map'}><KeeperMapArea /></div> : null}
+        {open('music') ? <div hidden={view !== 'music'}><MusicKeeperArea /></div> : null}
+        {open('tasks') ? <div hidden={view !== 'tasks'}><TasksKeeperArea /></div> : null}
         <div hidden={view !== 'stats'}><ActivityStatsArea /></div>
         <div hidden={view !== 'history'}><SessionsLogArea /></div>
         <div hidden={view !== 'keys'}><AgentKeysArea /></div>

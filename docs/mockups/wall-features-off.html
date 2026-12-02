@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup · The kitchen wall with features turned off (M6)</title>
+<style>
+/* ============================================================
+   Tokens copied from design/tokens.css (structural + BASE theme).
+   Everything below the token block uses var() only.
+   ============================================================ */
+:root {
+  --radius: 4px; --radius-sm: 3px; --radius-pill: 999px;
+  --display: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --body:    'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --bg: #0d3b39; --bg-2: #0a302e;
+  --surface: #f8f0de; --surface-2: #f0e4c9; --surface-3: #e6d5b2;
+  --line: #c9a227; --line-soft: #d9c48f;
+  --ink: #1c2a29; --ink-2: #5c5340; --ink-3: #7a6f56;
+  --on-bg: #f8f0de; --on-bg-2: #dcc99a; --on-bg-3: #b7a679;
+  --on-accent: #e8b93f; --accent: #8e2b2b; --accent-ink: #8e2b2b; --accent-2: #0f4c4a;
+  --gold: #b8912a; --gold-ink: #735614;
+  --glow: rgba(201,162,39,.22);
+  --wall-shade-1: rgba(10,48,46,.55); --wall-shade-2: rgba(5,25,24,.45);
+}
+
+/* ---------------- mockup chrome (not part of the design) ---------------- */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background-color: var(--bg-2); color: var(--on-bg); font-family: var(--body); }
+.mk-bar {
+  position: sticky; top: 0; z-index: 10; display: grid; gap: 8px;
+  padding: 10px 14px; background-color: var(--bg); border-bottom: 1px solid var(--on-bg-3);
+  font: 12px/1.3 var(--display); letter-spacing: .06em;
+}
+.mk-row { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.mk-row > b { color: var(--on-accent); font-weight: 400; letter-spacing: .2em; text-transform: uppercase; font-size: 11px; min-width: 150px; }
+.mk-row label { display: inline-flex; gap: 6px; align-items: center; min-height: 30px; padding: 2px 8px; border: 1px solid var(--on-bg-3); border-radius: var(--radius-sm); cursor: pointer; }
+.mk-row label:has(input:not(:checked)) { color: var(--on-bg-3); text-decoration: line-through; }
+.mk-row button { min-height: 30px; padding: 4px 10px; cursor: pointer; background-color: transparent; color: var(--on-bg-2); border: 1px solid var(--on-bg-3); border-radius: var(--radius-sm); font: inherit; }
+.mk-note { margin: 0; color: var(--on-bg-2); font: 13px/1.45 var(--body); letter-spacing: normal; max-width: 1200px; }
+.mk-note em { color: var(--on-accent); font-style: normal; }
+.mk-stage { padding: 16px; display: flex; justify-content: center; }
+.mk-fit { width: 1920px; height: 1080px; overflow: hidden; }
+.mk-fit .stage { transform-origin: top left; }
+.mk-size { text-align: center; color: var(--on-bg-3); font: 11px var(--display); letter-spacing: .2em; margin: 0 0 8px; text-transform: uppercase; }
+
+/* ---------------- the wall: a fixed 1920 x 1080 stage ---------------- */
+.stage {
+  position: relative; width: 1920px; height: 1080px; overflow: hidden;
+  background-color: var(--bg);
+  background-image: radial-gradient(ellipse at 50% 0%, var(--glow) 0%, transparent 60%);
+  color: var(--on-bg); font-family: var(--display);
+}
+.box { position: absolute; }
+
+.header { left: 44px; top: 26px; width: 1832px; height: 104px; display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid var(--line); }
+.brand strong { display: block; font: 400 52px/1 var(--display); letter-spacing: .3em; color: var(--on-accent); }
+.brand small { display: block; margin-top: 14px; font: 20px var(--display); letter-spacing: .3em; color: var(--on-bg-2); }
+.timer { height: 80px; width: 240px; display: inline-flex; align-items: center; justify-content: center; gap: 14px; border: 2px solid var(--line); border-radius: var(--radius-pill); color: var(--on-bg); font: 30px var(--display); letter-spacing: .14em; }
+.clock { display: flex; align-items: baseline; gap: 26px; }
+.clock span { font: 34px var(--display); color: var(--on-bg-2); }
+.clock strong { font: 400 84px/1 var(--display); color: var(--on-bg); }
+
+.card { background-color: var(--surface); color: var(--ink); border-radius: 8px; padding: 26px 32px; box-shadow: 0 0 0 2px var(--line), 0 0 0 8px var(--wall-shade-1), 0 18px 40px var(--wall-shade-2); overflow: hidden; }
+.card::before { content: ''; position: absolute; inset: 9px; border: 1.5px solid var(--line-soft); border-radius: 4px; pointer-events: none; }
+.label { display: flex; justify-content: space-between; align-items: baseline; font: 600 21px/1.25 var(--display); letter-spacing: .28em; text-transform: uppercase; color: var(--gold-ink); }
+.label small { font: 400 22px var(--display); letter-spacing: .06em; text-transform: none; color: var(--ink-2); }
+.row { display: grid; grid-template-columns: 150px 1fr; align-items: center; min-height: 86px; border-bottom: 1px solid var(--line-soft); font: 32px var(--display); }
+.row b { font-weight: 400; color: var(--ink-2); }
+.row.now { background-color: var(--surface-2); border-left: 6px solid var(--gold); padding-left: 18px; margin-left: -32px; }
+.more { margin-top: 14px; font: italic 26px var(--display); color: var(--ink-2); }
+.dinner { position: absolute; left: 32px; right: 32px; bottom: 30px; padding-top: 18px; border-top: 1px solid var(--line-soft); font: 26px var(--display); }
+.dinner b { letter-spacing: .24em; color: var(--gold-ink); font-weight: 600; margin-right: 14px; }
+
+.disc { width: 92px; height: 92px; border-radius: 50%; background-color: var(--surface-3); border: 2px solid var(--line-soft); }
+.music-row { display: flex; gap: 26px; align-items: center; margin-top: 40px; font: 32px var(--display); }
+.music-row small { display: block; font: 24px var(--display); color: var(--ink-2); }
+
+.people { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 10px; margin-top: 26px; text-align: center; }
+.ring { width: 120px; height: 120px; margin: 0 auto; border-radius: 50%; background-color: var(--surface-3); border: 3px solid var(--line-soft); }
+.people strong { display: block; margin-top: 8px; font: 34px var(--display); }
+.koin { display: inline-block; margin-top: 6px; padding: 4px 18px; border-radius: var(--radius-pill); background-color: var(--surface-2); border: 2px solid var(--line); font: 30px var(--display); }
+.foot { position: absolute; left: 32px; right: 32px; bottom: 26px; padding-top: 16px; border-top: 1px solid var(--line-soft); font: 28px var(--display); }
+
+.photo .pic { height: calc(100% - 64px); border-radius: 4px; background-color: var(--gold-ink); }
+.photo p { margin: 18px 0 0; font: 34px var(--display); }
+.verse p { margin: 14px 0 0; font: italic 23px/1.32 var(--display); color: var(--ink); }
+
+.note { background-color: var(--surface); color: var(--ink); padding: 26px 22px; box-shadow: 0 0 0 2px var(--line-soft), 0 14px 26px var(--wall-shade-2); text-align: center; }
+.note .label { justify-content: center; font-size: 20px; }
+.note p { margin: 12% 0 0; font: 28px var(--display); }
+.note small { display: block; margin-top: 12%; font: 24px var(--display); color: var(--accent-ink); }
+
+.dock { left: 44px; top: 868px; width: 1832px; height: 172px; display: flex; gap: 30px; }
+.door { flex: 1; display: flex; align-items: center; justify-content: center; gap: 28px; border: 3px solid var(--line); border-radius: 8px; background-color: var(--bg-2); }
+.door strong { display: block; font: 400 40px var(--display); letter-spacing: .14em; color: var(--on-bg); }
+.door small { display: block; font: 22px var(--display); color: var(--on-bg-2); }
+.door .ico { width: 56px; height: 56px; border: 3px solid var(--on-accent); border-radius: 10px; }
+.door.pat { flex: 1.2; background-color: var(--accent-2); }
+.door.pat .ico { border-radius: 50%; width: 100px; height: 100px; background-color: var(--gold); border-color: var(--line-soft); }
+
+/* A card that rests: its feature is off and nothing beside it can take its room. */
+.rest { display: grid; place-content: center; text-align: center; background-color: var(--surface-2); }
+.rest strong { display: block; font: 400 30px var(--display); letter-spacing: .2em; text-transform: uppercase; color: var(--gold-ink); }
+.rest small { display: block; margin-top: 14px; font: 24px var(--display); color: var(--ink-2); }
+
+/* The legend under the stage: what moved, in words. */
+.mk-legend { max-width: 1200px; margin: 10px auto 30px; color: var(--on-bg-2); font: 15px/1.5 var(--body); }
+.mk-legend li { margin: 4px 0; }
+.mk-legend strong { color: var(--on-accent); font-weight: 400; }
+</style>
+</head>
+<body>
+<div class="mk-bar">
+  <div class="mk-row">
+    <b>Features on</b>
+    <label><input type="checkbox" data-f="calendar" checked> The Calendar</label>
+    <label><input type="checkbox" data-f="tasks" checked> Tasks</label>
+    <label><input type="checkbox" data-f="scriptorium" checked> The Remembrall</label>
+    <label><input type="checkbox" data-f="pensieve" checked> Pensieve</label>
+    <label><input type="checkbox" data-f="music" checked> Music</label>
+    <label><input type="checkbox" data-f="map" checked> The Map</label>
+    <label><input type="checkbox" data-f="owlery" checked> The Owlery</label>
+    <label><input type="checkbox" data-f="grocery" checked> Groceries</label>
+  </div>
+  <div class="mk-row">
+    <b>Try</b>
+    <button type="button" data-preset="">Every feature on (fullest)</button>
+    <button type="button" data-preset="scriptorium">No verses</button>
+    <button type="button" data-preset="pensieve,music">No photos, no music</button>
+    <button type="button" data-preset="map">No Map</button>
+    <button type="button" data-preset="calendar,music,owlery">No calendar, music or note</button>
+    <button type="button" data-preset="tasks,scriptorium,pensieve,music,owlery">Calendar and the Map only (emptiest)</button>
+  </div>
+  <p class="mk-note">Proposal for approval. <em>Already built in M6</em>: a feature that is off sends no block and its places are left out (the TIMER and the weather with the Map, the note with the Owlery, dinner with Groceries, the countdown with the Calendar, Koin with Tasks). <em>Waiting for your yes</em>: the cards and doors below.</p>
+</div>
+
+<div class="mk-stage">
+  <div>
+    <p class="mk-size">Kitchen wall · 1920 × 1080 · scaled to fit</p>
+    <div class="mk-fit" id="fit">
+      <div class="stage" id="stage" role="img" aria-label="The kitchen wall's home board"></div>
+    </div>
+  </div>
+</div>
+<ul class="mk-legend" id="legend"></ul>
+
+<script>
+const BOX = {
+  header: [44, 26, 1832, 104],
+  today: [44, 152, 700, 400], music: [44, 580, 700, 260], leftColumn: [44, 152, 700, 688],
+  tasks: [772, 152, 540, 688],
+  photo: [1340, 152, 536, 380], verse: [1340, 560, 536, 280], rightColumn: [1340, 152, 536, 688],
+  photoBesideNote: [1584, 156, 292, 376], note: [1342, 182, 228, 270],
+};
+const on = new Set(['calendar', 'tasks', 'scriptorium', 'pensieve', 'music', 'map', 'owlery', 'grocery']);
+const TITLES = { calendar: 'The Calendar', tasks: 'Tasks', scriptorium: 'The Remembrall', pensieve: 'Pensieve', music: 'Music', map: 'The Map', owlery: 'The Owlery', grocery: 'Groceries' };
+
+function place([left, top, width, height], cls, html, rotate = 0) {
+  return `<div class="box ${cls}" style="left:${left}px;top:${top}px;width:${width}px;height:${height}px;${rotate ? `transform:rotate(${rotate}deg);` : ''}">${html}</div>`;
+}
+function rest(box, names) {
+  return place(box, 'card rest', `<div><strong>${names.join(' · ')}</strong><small>turned off at the Keeper's Desk</small></div>`);
+}
+function todayCard(box) {
+  const tall = box[3] > 500;
+  const rows = [['Now', 'Maya’s Piano Lesson', 'now'], ['5:00 PM', 'Leo’s Soccer Practice', ''], ...(tall ? [['6:30 PM', 'Family Board Game Night', ''], ['7:45 PM', 'Bath and stories', '']] : [])];
+  return place(box, 'card', `<div class="label">Today <small>${tall ? '4 things' : '4 things'}</small></div>
+    ${rows.map(([t, w, c]) => `<div class="row ${c}"><b>${t}</b><span>${w}</span></div>`).join('')}
+    ${tall ? '' : '<div class="more">+2 more (1 earlier)</div>'}
+    ${on.has('grocery') ? '<div class="dinner"><b>DINNER</b>Crispy beef tacos</div>' : ''}`);
+}
+function musicCard(box) {
+  return place(box, 'card', `<div class="label">Music</div><div class="music-row"><div class="disc"></div><div>Kitchen speaker<small>Raag Yaman · paused</small></div></div>`);
+}
+function tasksCard(box) {
+  const koin = on.has('tasks');
+  const people = ['Maya', 'Leo', 'Nora', 'Eli'].map((n, i) => `<div><div class="ring"></div><strong>${n}</strong>${koin ? `<span class="koin">K ${[12, 18, 9, 15][i]}</span>` : ''}</div>`).join('');
+  return place(box, 'card', `<div class="label">Tasks <small>today · afternoon</small></div><div class="people">${people}</div>
+    <div class="foot">${on.has('calendar') ? 'Summer Road Trip · 14 days' : 'Tap your name'}</div>`);
+}
+function photoCard(box, rotate) {
+  return place(box, 'card photo', `<div class="pic"></div><p>On this day, 2025</p>`, rotate);
+}
+function verseCard(box) {
+  const tall = box[3] > 400;
+  return place(box, 'card verse', `<div class="label">This week <small>Philippians 4:6-8</small></div>
+    <p>Be careful for nothing; but in every thing by prayer and supplication with thanksgiving let your requests be made known unto God.${tall ? ' And the peace of God, which passeth all understanding, shall keep your hearts and minds through Christ Jesus. Finally, brethren, whatsoever things are true, whatsoever things are honest, whatsoever things are just, whatsoever things are pure, whatsoever things are lovely, whatsoever things are of good report; if there be any virtue, and if there be any praise, think on these things.' : ''}</p>`);
+}
+function noteSlip(box, rotate = -2.4) {
+  return place(box, 'note', `<div class="label">The note</div><p>No note yet</p><small>+ Leave a note</small>`, rotate);
+}
+
+function render() {
+  const legend = [];
+  let html = '';
+  // header: the TIMER is the Map's place (built)
+  html += place(BOX.header, 'header', `<div class="brand"><strong>THE BURROW</strong><small>FAMILY PORTAL</small></div>
+    ${on.has('map') ? '<span class="timer">◷ TIMER</span>' : ''}
+    <div class="clock"><span>Wednesday 2 December</span><strong>4:19</strong></div>`);
+
+  // left column: Today (calendar) and Music (music, read through the Map's speakers)
+  const today = on.has('calendar');
+  const music = on.has('music') && on.has('map');
+  if (today && music) { html += todayCard([44, 152, 700, 400]) + musicCard(BOX.music); }
+  else if (today) { html += todayCard(BOX.leftColumn); legend.push('<strong>Today takes the whole left column</strong> (700 × 688): up to two more rows before "+ more".'); }
+  else if (music) { html += musicCard(BOX.leftColumn); legend.push('<strong>Music takes the whole left column</strong>: the speakers card grows; its rows stay the same size.'); }
+  else { html += rest(BOX.leftColumn, ['The Calendar', 'Music'].filter((n, i) => i === 0 ? !today : !music)); legend.push('<strong>Both left cards off</strong>: one resting card holds the column, so the board keeps its shape.'); }
+  if (!on.has('music') && on.has('map')) legend.push('Music off: the speakers card leaves even though the Map still knows the speakers, because playing goes through Music.');
+  if (on.has('music') && !on.has('map')) legend.push('The Map off: the speakers card leaves too, because the wall reads the speakers through the Map.');
+
+  // centre: Tasks; nothing beside it can take its room, so it rests
+  if (on.has('tasks')) html += tasksCard(BOX.tasks);
+  else { html += rest(BOX.tasks, ['Tasks']); legend.push('<strong>Tasks off</strong>: its card rests in place; the Today and photo columns keep their widths.'); }
+
+  // right column: Photo (pensieve) and the verse (scriptorium), with the note pinned beside the photo (owlery)
+  const photo = on.has('pensieve'), verse = on.has('scriptorium'), note = on.has('owlery');
+  if (photo && verse) {
+    html += note ? photoCard(BOX.photoBesideNote, 1.6) + noteSlip(BOX.note) : photoCard(BOX.photo, 1.1);
+    html += verseCard(BOX.verse);
+  } else if (photo) {
+    if (note) {
+      html += photoCard(BOX.photo, 1.1) + noteSlip([1420, 572, 380, 252], -1.6);
+      legend.push('<strong>The verse off, the note on</strong>: the photo has its own full box again and the note is pinned below it, in the verse\'s room.');
+    } else {
+      html += photoCard(BOX.rightColumn, 0.8);
+      legend.push('<strong>The verse off: the photo takes the whole right column</strong>.');
+    }
+  } else if (verse) {
+    if (note) { html += noteSlip([1350, 170, 260, 300], -2.4) + verseCard(BOX.verse); legend.push('<strong>Photos off, the note on</strong>: the note stays pinned where it was, a little larger; the verse keeps its card.'); }
+    else { html += verseCard(BOX.rightColumn); legend.push('<strong>Photos off: the verse takes the whole right column</strong> and shows the whole passage.'); }
+  } else {
+    html += note ? noteSlip([1450, 280, 300, 340], -2.4) : rest(BOX.rightColumn, ['Pensieve', 'The Remembrall']);
+    legend.push(note ? '<strong>Photos and verses off</strong>: the note alone, pinned in the middle of the right column.' : '<strong>Both right cards off</strong>: one resting card holds the column.');
+  }
+  if (!note) legend.push('The Owlery off: the note leaves and the photo has its own box again (built in M6).');
+
+  // dock: a door whose every block is off leaves; the rest share the width
+  const doors = [
+    ['day', 'THE DAY', 'calendar · photos', ['calendar', 'pensieve', 'grocery', 'owlery']],
+    ['family', 'FAMILY', 'tasks · verses', ['tasks', 'scriptorium']],
+    ['pat', 'PAT', 'lives on the kitchen wall', null],
+    ['house', 'THE HOUSE', 'the Map · lights · spells', ['map']],
+  ].filter(([id, , , blocks]) => {
+    const stays = blocks === null || blocks.some((b) => on.has(b));
+    if (!stays) legend.push(`<strong>${id === 'house' ? 'THE HOUSE' : id === 'family' ? 'FAMILY' : 'THE DAY'} leaves the dock</strong>: nothing behind it is on; the other doors share its width.`);
+    return stays;
+  });
+  html += `<div class="box dock">${doors.map(([id, title, sub]) => `<div class="door ${id === 'pat' ? 'pat' : ''}"><span class="ico"></span><span><strong>${title}</strong><small>${sub}</small></span></div>`).join('')}</div>`;
+
+  document.getElementById('stage').innerHTML = html;
+  document.getElementById('legend').innerHTML = (legend.length ? legend : ['Every feature on: the wall as it is today.']).map((l) => `<li>${l}</li>`).join('');
+}
+
+function fit() {
+  const scale = Math.min(1, (window.innerWidth - 32) / 1920);
+  const el = document.getElementById('fit');
+  el.style.width = `${1920 * scale}px`;
+  el.style.height = `${1080 * scale}px`;
+  el.firstElementChild.style.transform = `scale(${scale})`;
+}
+
+document.querySelectorAll('[data-f]').forEach((box) => box.addEventListener('change', () => {
+  const id = box.dataset.f;
+  if (box.checked) on.add(id); else on.delete(id);
+  render();
+}));
+document.querySelectorAll('[data-preset]').forEach((button) => button.addEventListener('click', () => {
+  const off = new Set(button.dataset.preset.split(',').filter(Boolean));
+  document.querySelectorAll('[data-f]').forEach((box) => {
+    box.checked = !off.has(box.dataset.f);
+    if (box.checked) on.add(box.dataset.f); else on.delete(box.dataset.f);
+  });
+  render();
+}));
+window.addEventListener('resize', fit);
+fit();
+render();
+</script>
+</body>
+</html>

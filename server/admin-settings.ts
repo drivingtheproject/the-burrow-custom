@@ -38,6 +38,9 @@ import {
   type SettingKind,
 } from './settings/registry.ts';
 import { deleteStored, readStored, writeStored, type StoredValue } from './settings/store.ts';
+import { MODULES } from './modules/index.ts';
+import { parseFeatureList } from './features.ts';
+import type { BurrowModule } from './module.ts';
 
 type BodyReader = <T>() => Promise<T>;
 
@@ -145,7 +148,7 @@ export function settingsView(db: DB, ip = '127.0.0.1'): SettingsView {
       secret: isSecret(def),
       applies: def.applies,
       env_only: def.envOnly === true,
-      ...(def.choices ? { choices: def.choices } : {}),
+      ...(def.kind === 'features' ? { choices: featureChoices() } : def.choices ? { choices: def.choices } : {}),
       ...(def.domains ? { domains: def.domains } : {}),
       ...(def.min !== undefined ? { min: def.min } : {}),
       ...(def.max !== undefined ? { max: def.max } : {}),
@@ -168,6 +171,26 @@ export function settingsView(db: DB, ip = '127.0.0.1'): SettingsView {
     can_restart: isSupervised(),
     started_at: STARTED_AT,
   };
+}
+
+/** What turning one module off takes away, in the desk's words. */
+function featureNote(m: BurrowModule): string {
+  const parts = ['its screen', 'its home card'];
+  if (m.panel || m.panelApi) parts.push('its part of the kitchen wall');
+  return `Off hides ${parts.join(', ').replace(/, ([^,]*)$/, ' and $1')}.`;
+}
+
+/** Every registered module, as the Features list shows it. */
+export function featureChoices(): { value: string; label: string; href: string; note: string }[] {
+  return MODULES.map((m) => ({ value: m.id, label: m.title, href: m.nav.href, note: featureNote(m) }));
+}
+
+/** A features value names registered modules only; the desk refuses a name it does not know. */
+function checkFeatures(def: SettingDef, value: string): void {
+  if (def.kind !== 'features') return;
+  const known = new Set(MODULES.map((m) => m.id));
+  const unknown = parseFeatureList(value).filter((id) => !known.has(id));
+  if (unknown.length > 0) throw badRequest(`${unknown.join(', ')} ${unknown.length === 1 ? 'is' : 'are'} not a feature of this Burrow`);
 }
 
 /** The values to lay over the environment: everything stored that this server can read. */
@@ -234,7 +257,9 @@ export async function handleSettings(
     // Every value is checked before anything is written: one bad field saves nothing.
     const planned = entries.map(([key, raw]) => {
       const def = writable(key);
-      return { def, value: normalizeSetting(def, raw) };
+      const value = normalizeSetting(def, raw);
+      checkFeatures(def, value);
+      return { def, value };
     });
     const before = readStored(db);
     const at = now();
