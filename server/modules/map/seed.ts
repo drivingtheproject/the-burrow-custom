@@ -56,7 +56,8 @@ const DOOR_CLASSES = new Set([
 ]);
 const MOTION_CLASSES = new Set(['motion', 'occupancy']);
 
-const AREA_ROOMS: Readonly<Record<string, string>> = {
+/** Home Assistant area names (normalised) the drawn plan recognises without being told. */
+export const AREA_ROOMS: Readonly<Record<string, string>> = {
   kitchen: 'kitchen',
   living_room: 'living',
   dining_room: 'dining',
@@ -102,7 +103,8 @@ export function deriveMapKind(state: HAState): MapKind | undefined {
   return undefined;
 }
 
-function normalizedArea(value: string): string {
+/** An area name as AREA_ROOMS keys it: `Living Room` → `living_room`. */
+export function normalizedArea(value: string): string {
   return value
     .trim()
     .toLowerCase()
@@ -185,6 +187,11 @@ function areaPlacement(area: string | null | undefined, entityId: string): Place
     ? AREA_ROOMS[area]
     : undefined;
   if (!roomId) return undefined;
+  return roomPlacement(roomId, entityId);
+}
+
+/** A mark's first spot in a room: its centre, nudged by the entity id so marks in one room do not stack. */
+export function roomPlacement(roomId: string, entityId: string): Placement {
   const room = ROOM_BY_ID.get(roomId);
   if (!room) throw new Error(`map seed names unknown room ${roomId}`);
   return {
@@ -294,6 +301,11 @@ function statesFrom(value: unknown, source: string): HAState[] {
 
 /** The curated area→entity map every seed and refresh places against. */
 export function mapSeedAreas(): HAAreas {
+  return fixtureAreas();
+}
+
+/** The demo house's areas, as Home Assistant would name them (the same fixture the seed reads). */
+export function demoAreas(): HAAreas {
   return fixtureAreas();
 }
 
