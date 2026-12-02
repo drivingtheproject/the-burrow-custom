@@ -35,6 +35,15 @@ export function populateEveryModule(db: DB, exportDir: string): void {
   populateMap(db);
   populateCalendarWall(db);
   populateSettings(db);
+  populateHouseAdmin(db);
+}
+
+/** The house admin (simple setup): a Keeper who is not one of the family, kept by its mark through export and restore. */
+function populateHouseAdmin(db: DB): void {
+  db.query(
+    `INSERT INTO users (id, slug, username, name, role, auth_kind, secret_hash, glyph, birthday, blurb, sort, created_at, house_admin)
+     VALUES (?, 'admin', 'admin', 'Admin', 'admin', 'password', NULL, '🔑', NULL, NULL, 9999, ?, 1)`,
+  ).run(userId('Admin'), AT);
 }
 
 const AT = '2026-09-01T10:00:00.000Z';
@@ -192,6 +201,10 @@ function populateMap(db: DB): void {
     `INSERT INTO map_spells (entity_id, display_name, glyph, sort, cast_by) VALUES (?, ?, ?, ?, ?)`,
   ).run('scene.zz_fixture_spell', 'Zz Fixture Spell', '✦', 0, 'all');
   db.query('INSERT INTO map_dog_sightings (room, at) VALUES (?, ?)').run('kitchen', '2026-08-03T18:30:00.000Z');
+  // The house's own room name and one Home Assistant area's room (Setup, M7a).
+  db.query('INSERT INTO map_room_names (room_id, label, updated_at) VALUES (?, ?, ?)').run('kids-1', "Zz Fixture's Room", AT);
+  db.query('INSERT INTO map_area_rooms (area_id, area_name, room_id, updated_at) VALUES (?, ?, ?, ?)').run('wohnzimmer', 'Wohnzimmer', 'living', AT);
+  db.query('INSERT INTO map_area_rooms (area_id, area_name, room_id, updated_at) VALUES (?, ?, ?, ?)').run('dachboden', 'Dachboden', null, AT);
 }
 
 /** Two of the Keeper's Desk's plain settings (Setup, M1), so the round trip carries settings.json. */

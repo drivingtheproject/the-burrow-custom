@@ -48,6 +48,19 @@ const HOST = process.env.BURROW_HOST ?? '0.0.0.0';
 
 const { db, fetch } = createApp();
 
+// Simple setup: every house has its admin account. A brand-new house (nobody in
+// it, `bun start` without a seed) gets admin / admin123; a house that already
+// had people gets the account with no password, for a Keeper to set at the desk.
+{
+  const { ensureHouseAdmin, houseIsEmpty } = await import('./family/house-admin.ts');
+  const admin = await ensureHouseAdmin(db, { defaultPassword: houseIsEmpty(db) });
+  if (admin.created) {
+    console.log(admin.password
+      ? `House admin · sign in as "${admin.user.username}" / "${admin.password}" and change the password at the Keeper's Desk`
+      : `House admin · made "${admin.user.username}" with no password yet; a Keeper sets one at the Keeper's Desk`);
+  }
+}
+
 // The one place background lanes come alive. `createApp` stays inert on
 // purpose, so tests, drills and scripts never acquire a ticking timer.
 startModules(db);

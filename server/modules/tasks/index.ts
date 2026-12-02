@@ -39,11 +39,15 @@ function zoneControllable(ctx: Ctx): boolean {
     return false;
   try { parent(ctx); return true; } catch { return false; }
 }
+/** One of the family, or the house admin looking at its own list, which is always empty (simple setup). */
+function selfOrFamily(db: DB, id: string): string {
+  return getUser(db, id)?.house_admin === 1 ? id : person(db, id);
+}
 function viewer(ctx: Ctx, asked?: unknown): string {
   const id = actorPerson(ctx.actor);
   if (!id)
     throw forbidden('a family person must be bound to this request');
-  person(ctx.db, id);
+  selfOrFamily(ctx.db, id);
   if (asked !== undefined && asked !== null && asked !== '' && asked !== id) {
     parent(ctx);
     return person(ctx.db, asked);
@@ -65,7 +69,9 @@ function shopCount(db: DB, user: string): { shop_can_get?: number } {
 function todayPayload(db: DB, user: string, at = Date.now()) { const day = dayOf(at); return { day, current_part: currentPart(at), user_id: user, read_aloud: readAloud(db, user), items: listFor(db, user, day, at) }; }
 function keeperPayload(ctx: Ctx) {
   const keeper = parent(ctx);
-  const people = namePeople(ctx.db, family(ctx.db), keeper), user = person(ctx.db, ctx.url.searchParams.get('user') || people.find(p => p.role === 'member')?.id);
+  const people = namePeople(ctx.db, family(ctx.db), keeper), asked = ctx.url.searchParams.get('user');
+  // A house with no children yet (a brand-new one) shows the Keeper's own empty list, not an error.
+  const first = people.find(p => p.role === 'member')?.id, user = asked ? person(ctx.db, asked) : first ? person(ctx.db, first) : selfOrFamily(ctx.db, keeper);
   const today = todayKey();
   return { people: people.map(({ id, name, glyph }) => ({ id, name, glyph })), user_id: user, today: todayPayload(ctx.db, user), week: Array.from({ length: 7 }, (_, i) => { const day = shiftDay(today, i); return { day, items: listFor(ctx.db, user, day) }; }), tasks: tasksIn(ctx.db).map(publicTask), read_aloud: readAloud(ctx.db, user), pin_set: !!ctx.db.query('SELECT 1 FROM tasks_pins WHERE user_id=?').get(user) };
 }

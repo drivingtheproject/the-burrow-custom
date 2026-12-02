@@ -252,23 +252,32 @@ export function assertReadOnlyScope(scope: unknown): string {
 export type AccessGrant = { token: string; scope: string };
 
 /**
- * Exchange a refresh token for an access token — the module's ONE non-GET
- * request, and the place the read-only guarantee is enforced.
+ * The token endpoint — the module's ONE non-GET request. A feed's refresh
+ * goes through it, and so does the Keeper's Desk trading a pasted
+ * authorization code (Setup M5); nothing else in the module posts.
+ */
+function tokenEndpoint(form: URLSearchParams): Promise<GoogleReply> {
+  return request(TOKEN_URL, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: form.toString(),
+  });
+}
+
+/**
+ * Exchange a refresh token for an access token, and the place the read-only
+ * guarantee is enforced.
  */
 export async function accessToken(
   client: OAuthClient,
   refreshToken: string,
 ): Promise<AccessGrant> {
-  const { ok, status, body } = await request(TOKEN_URL, {
-    method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      grant_type: 'refresh_token',
-      refresh_token: refreshToken,
-      client_id: client.clientId,
-      client_secret: client.clientSecret,
-    }).toString(),
-  });
+  const { ok, status, body } = await tokenEndpoint(new URLSearchParams({
+    grant_type: 'refresh_token',
+    refresh_token: refreshToken,
+    client_id: client.clientId,
+    client_secret: client.clientSecret,
+  }));
 
   if (!ok) {
     if (retryable(status)) {
@@ -287,6 +296,21 @@ export async function accessToken(
     throw new GoogleError('other', 'Google returned no access token');
   }
   return { token, scope: assertReadOnlyScope(body.scope) };
+}
+
+/**
+ * The Keeper's Desk connect (Setup M5): trade an authorization code pasted
+ * from a phone for tokens. Google's answer is returned as it came, for
+ * `readTokenResponse` in tools/calendar-auth.ts to check exactly as the
+ * terminal tool does.
+ */
+export async function exchangeAuthorizationCode(form: URLSearchParams): Promise<Record<string, unknown>> {
+  return (await tokenEndpoint(form)).body;
+}
+
+/** The Keeper's Desk connect: one GET with a just-minted access token (the calendar list, the wall's role). */
+export function readWithAccessToken(url: string, token: string): Promise<GoogleReply> {
+  return request(url, { method: 'GET', headers: { authorization: `Bearer ${token}` } });
 }
 
 /** The signed-in account's own address, used only to show WHICH account a feed is. */

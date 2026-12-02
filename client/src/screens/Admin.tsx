@@ -34,6 +34,7 @@ import { TasksKeeperArea } from './TasksKeeper.tsx';
 import { MusicKeeperArea } from './Music.tsx';
 import { SetupArea } from './Setup.tsx';
 import { AddPersonWizard, FreshStartCard, RemovePerson } from './PeopleSetup.tsx';
+import { featureOffHrefs } from '../features.ts';
 
 type AdminView = 'setup' | 'people' | 'memory' | 'map' | 'tasks' | 'stats' | 'history' | 'keys' | 'music';
 type PersonForm = {
@@ -69,6 +70,14 @@ const AREAS: { id: AdminView; label: string; note: string }[] = [
   { id: 'keys', label: 'Agent keys', note: 'careful access' },
 ];
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** The areas that belong to one feature, by the feature's menu address (Setup, M6). */
+const AREA_FEATURE: Partial<Record<AdminView, string>> = { memory: '/remembrall', map: '/map', music: '/music', tasks: '/tasks' };
+
+/** The desk's areas, less those of a feature the house turned off: their API is gone while it is off. */
+export function adminAreas(offHrefs: readonly string[] = []): typeof AREAS {
+  return AREAS.filter((area) => !offHrefs.includes(AREA_FEATURE[area.id] ?? ''));
+}
 
 /**
  * `/admin#bread` opens on the bread pane. Only an area that exists is honoured;
@@ -330,9 +339,13 @@ export function RemembrallMoved() {
 }
 
 export function Admin({ remembrall }: { remembrall?: Person['remembrall'] } = {}) {
-  const [view, setView] = useState<AdminView>(() =>
+  const [chosen, setView] = useState<AdminView>(() =>
     adminViewFromHash(typeof window === 'undefined' ? '' : window.location.hash),
   );
+  const areas = adminAreas(featureOffHrefs());
+  const open = (id: AdminView) => areas.some((area) => area.id === id);
+  // An area whose feature is off is not on the desk; the desk opens where it always has.
+  const view: AdminView = open(chosen) ? chosen : 'people';
   const areasRef = useRef<HTMLElement>(null);
 
   // A link to another area (Setup's "Bring devices onto the Map →" is /admin#map) switches to it.
@@ -361,7 +374,7 @@ export function Admin({ remembrall }: { remembrall?: Person['remembrall'] } = {}
         <a className="cta quiet" href="/wall-settings">The kitchen wall</a>
       </p>
       <nav ref={areasRef} className="ad-areas" aria-label="Keeper's Desk areas">
-        {AREAS.map((area) => (
+        {areas.map((area) => (
           <button
             className="ad-area"
             type="button"
@@ -379,10 +392,10 @@ export function Admin({ remembrall }: { remembrall?: Person['remembrall'] } = {}
       <div className="ad-work">
         <div hidden={view !== 'setup'}><SetupArea /></div>
         <div hidden={view !== 'people'}><PeopleArea /></div>
-        <div hidden={view !== 'memory'}>{remembrall === 'decks' ? <RemembrallMoved /> : <RemembrallArea />}</div>
-        <div hidden={view !== 'map'}><KeeperMapArea /></div>
-        <div hidden={view !== 'music'}><MusicKeeperArea /></div>
-        <div hidden={view !== 'tasks'}><TasksKeeperArea /></div>
+        {open('memory') ? <div hidden={view !== 'memory'}>{remembrall === 'decks' ? <RemembrallMoved /> : <RemembrallArea />}</div> : null}
+        {open('map') ? <div hidden={view !== 'map'}><KeeperMapArea /></div> : null}
+        {open('music') ? <div hidden={view !== 'music'}><MusicKeeperArea /></div> : null}
+        {open('tasks') ? <div hidden={view !== 'tasks'}><TasksKeeperArea /></div> : null}
         <div hidden={view !== 'stats'}><ActivityStatsArea /></div>
         <div hidden={view !== 'history'}><SessionsLogArea /></div>
         <div hidden={view !== 'keys'}><AgentKeysArea /></div>
@@ -565,9 +578,11 @@ function PeopleRoster({
   return people.map((person) => {
     const disabled = person.disabled_at !== null;
     const state = disabled ? 'disabled' : person.locked ? 'locked' : 'ready';
-    const detail = person.role === 'guest'
-      ? `${person.grants.length} ${person.grants.length === 1 ? 'room' : 'rooms'}`
-      : person.role === 'admin' ? 'keeper' : 'member';
+    const detail = person.house_admin
+      ? 'admin account · not shown to the family'
+      : person.role === 'guest'
+        ? `${person.grants.length} ${person.grants.length === 1 ? 'room' : 'rooms'}`
+        : person.role === 'admin' ? 'keeper' : 'member';
     return (
       <button
         className="ad-person"
@@ -813,8 +828,11 @@ function PeopleArea() {
 
   const editingPerson = people?.find((person) => person.id === editingId) ?? null;
   const edit = editingPerson ? shownFields(editFields, formFrom(editingPerson)) : null;
-  const familyPeople = people?.filter((person) => person.role !== 'guest') ?? null;
+  // The admin account is not one of the family: it has its own line below the family (simple setup).
+  const familyPeople = people?.filter((person) => person.role !== 'guest' && !person.house_admin) ?? null;
   const guests = people?.filter((person) => person.role === 'guest') ?? null;
+  const adminAccount = people?.filter((person) => person.house_admin) ?? [];
+  const lastSort = Math.max(0, ...(people ?? []).filter((person) => !person.house_admin).map((person) => person.sort));
   const modules = guestModuleOptions(scopeOptions);
 
   if (secretFlow?.step === 'revealed') {
@@ -871,7 +889,7 @@ function PeopleArea() {
 
       {wizard ? (
         <AddPersonWizard
-          nextSort={Math.max(0, ...(people ?? []).map((person) => person.sort)) + 10}
+          nextSort={lastSort + 10}
           guestModules={modules}
           onCancel={() => setWizard(false)}
           onDone={(person) => {
@@ -887,10 +905,16 @@ function PeopleArea() {
           people={familyPeople}
           pending={pending}
           editingId={editingId}
-          empty="Nobody lives here yet."
+          empty="Nobody lives here yet. Add the parents and the children with Add a person."
           onOpen={openEdit}
         />
       </div>
+
+      {adminAccount.length ? (
+        <div className="card ad-card ad-roster ad-admin-account" aria-label="The admin account">
+          <PeopleRoster people={adminAccount} pending={pending} editingId={editingId} empty="" onOpen={openEdit} />
+        </div>
+      ) : null}
 
       <section className="card ad-card ad-guest-section" aria-labelledby="ad-guests-heading">
         <div className="ad-guest-head">
@@ -906,7 +930,6 @@ function PeopleArea() {
             onClick={() => {
               if (pendingRef.current) return;
               editGeneration.current += 1;
-              const lastSort = Math.max(0, ...(people ?? []).map((person) => person.sort));
               setAdding(blankGuest(lastSort + 10));
               setEditingId(null);
               setEditFields(null);
@@ -955,7 +978,7 @@ function PeopleArea() {
             value={edit}
             onChange={changeEdit}
             includeSecret={false}
-            guest={editingPerson.role === 'guest'}
+            guest={editingPerson.role === 'guest' || editingPerson.house_admin === true}
           />
           {editingPerson.role === 'guest' ? (
             <GuestAccessFields
@@ -1006,7 +1029,7 @@ function PeopleArea() {
         </form>
       ) : null}
 
-      {editingPerson && edit ? (
+      {editingPerson && edit && !editingPerson.house_admin ? (
         <div className="card ad-card">
           <RemovePerson
             person={editingPerson}

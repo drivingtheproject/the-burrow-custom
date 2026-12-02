@@ -16,8 +16,13 @@ export function SignIn({ onDone }: { onDone: () => void }) {
     setBusy(true);
     setNote('');
     try {
-      await api.signIn(normalizedUsername, password);
+      const person = await api.signIn(normalizedUsername, password);
       localStorage.setItem(LAST_USERNAME, normalizedUsername);
+      // The house admin is not one of the family: it starts at the Keeper's Desk, not on a Today of its own.
+      if (person.house_admin && window.location.pathname === '/') {
+        window.location.replace('/admin#setup');
+        return;
+      }
       onDone();
     } catch (err) {
       setNote(err instanceof Error ? err.message : 'that did not work');

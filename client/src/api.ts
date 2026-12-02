@@ -55,6 +55,8 @@ export type Person = {
   remembrall?: 'decks';
   birthday?: string | null;
   blurb?: string | null;
+  /** The setup account (simple setup): a Keeper who is not one of the family. */
+  house_admin?: true;
 };
 
 export type DevotionNarration = {
@@ -114,6 +116,8 @@ export type SessionPayload = {
   /** The house season and this person's theme in it; signed in only (D-season). */
   season?: SeasonPayload;
   branding?: HouseBranding;
+  /** The menu addresses of features the house turned off (Setup, M6); absent while all are on. */
+  off_hrefs?: string[];
   impersonating?: {
     as: { id: string; name: string; glyph: string };
     real: { id: string; name: string };
@@ -681,6 +685,22 @@ export type MapMappingDevice = Omit<MapDevice, 'state' | 'extra'> & {
   named_by: string | null;
   updated_at: string;
 };
+/** The Map's rooms with the house's names for them (Setup, M7a). */
+export type MapRoomsView = {
+  max: number;
+  rooms: { id: string; floor: 1 | 2; label: string; plan_label: string; devices: number }[];
+};
+
+/** Home Assistant's areas and the Map room each is (Setup, M7a). */
+export type MapAreasView = {
+  source: 'home-assistant' | 'demo';
+  error?: string;
+  areas: { id: string; name: string; devices: number; waiting: number; room: string | null; saved: boolean; suggested: string | null; gone?: true }[];
+  rooms: { id: string; floor: 1 | 2; label: string }[];
+  /** Marks in the drawer that no person placed: what one press could place. */
+  waiting: number;
+};
+
 export type MapRefreshReport = {
   inserted: number;
   existing: number;
@@ -2274,6 +2294,8 @@ export type AdminPerson = Omit<FamilyPerson, 'created_at'> & {
   grants: string[];
   has_secret: boolean;
   locked: boolean;
+  /** The setup account: not one of the family, never archived or deleted (simple setup). */
+  house_admin?: boolean;
 };
 
 export type AdminPersonDraft = {
@@ -2367,7 +2389,7 @@ export type AdminOverview = Progress & {
 
 /** The Keeper's Desk · Setup: one setting as `GET /api/admin/settings` answers it (server/admin-settings.ts). */
 export type SetupSettingKind =
-  | 'text' | 'url' | 'secret' | 'choice' | 'whole' | 'entity' | 'timezone' | 'nets' | 'speakers' | 'username';
+  | 'text' | 'url' | 'secret' | 'choice' | 'whole' | 'entity' | 'timezone' | 'nets' | 'speakers' | 'username' | 'features';
 export type SetupSettingSource = 'desk' | 'env' | 'default';
 export type SetupSetting = {
   key: string;
@@ -2378,7 +2400,8 @@ export type SetupSetting = {
   secret: boolean;
   applies: 'live' | 'restart';
   env_only: boolean;
-  choices?: readonly { value: string; label: string }[];
+  /** For `features`, every registered module: its id, title, menu address and what turning it off hides. */
+  choices?: readonly { value: string; label: string; href?: string; note?: string }[];
   domains?: readonly string[];
   min?: number;
   max?: number;
@@ -2407,6 +2430,35 @@ export type SetupSettings = {
   inside_wall_nets: boolean;
   can_restart: boolean;
   started_at: string;
+  /** The seed's file of first passwords is still beside the database (M8). */
+  initial_credentials?: boolean;
+  /** The setup account and whether its password is still the first-run one (simple setup). */
+  house_admin?: { id: string; name: string; username: string; password: 'default' | 'none' | 'set' } | null;
+  /** How many of the family live here; 0 on a brand-new house. */
+  family_count?: number;
+};
+
+/** One line of a settings bundle against this house (Setup, M8; server/admin-backup.ts). */
+export type BundleLine = {
+  key: string;
+  label: string;
+  status: 'change' | 'same' | 'unknown' | 'skipped' | 'invalid';
+  before?: string | null;
+  after?: string | null;
+  problem?: string;
+};
+
+/** What loading a settings bundle would change here, written nowhere yet. */
+export type BundlePreview = {
+  house: string;
+  exported_at: string;
+  settings: BundleLine[];
+  rooms: BundleLine[];
+  areas: BundleLine[];
+  family: { in_bundle: number; only_in_bundle: string[]; only_here: string[] };
+  secrets_to_enter: { key: string; label: string }[];
+  changes: number;
+  problems: number;
 };
 
 /** The Keeper's Desk · Setup M3: adding a person in one go (server/family/onboard.ts). */
@@ -2472,6 +2524,17 @@ export type VoiceSetupAnswer = {
   zone: { token_id: string; acts_for: string } | null;
   package_yaml: string;
   secrets_yaml: string;
+};
+
+/** The Keeper's Desk · Setup M5 (server/admin-connect.ts). */
+export type ConnectProbe = { ok: boolean; headline: string; detail: string; tested_at: string };
+export type CalendarFeedChoice = 'family' | 'work' | 'wall';
+export type CalendarStart = { auth_url: string; redirect_uri: string; feed: CalendarFeedChoice; expires_in_minutes: number };
+export type CalendarConnected = {
+  feed: CalendarFeedChoice;
+  saved: string;
+  calendars: { id: string; summary: string; primary: boolean }[];
+  role?: string;
 };
 
 export type AdminIlluminator = {
@@ -3305,6 +3368,17 @@ export const api = {
     }),
   refreshMapMapping: () =>
     call<MapRefreshReport>('/api/m/map/mapping/refresh', { method: 'POST' }),
+  // The house's room names and Home Assistant's areas (Setup, M7a).
+  mapRooms: () => call<MapRoomsView>('/api/m/map/rooms'),
+  mapNameRoom: (roomId: string, label: string | null) =>
+    call<MapRoomsView>(`/api/m/map/rooms/${encodeURIComponent(roomId)}`, { method: 'PATCH', body: JSON.stringify({ label }) }),
+  mapAreas: () => call<MapAreasView>('/api/m/map/areas'),
+  mapSetAreaRoom: (areaId: string, name: string, room: string | null) =>
+    call<MapAreasView>(`/api/m/map/areas/${encodeURIComponent(areaId)}`, { method: 'PUT', body: JSON.stringify({ name, room }) }),
+  mapForgetAreaRoom: (areaId: string) =>
+    call<MapAreasView>(`/api/m/map/areas/${encodeURIComponent(areaId)}`, { method: 'DELETE' }),
+  mapPlaceByAreas: () =>
+    call<MapAreasView & { placed: number; left: number; by_room: Record<string, number> }>('/api/m/map/areas/place', { method: 'POST' }),
   addMapSpell: (input: {
     entity_id: string;
     display_name?: string;
@@ -3820,6 +3894,8 @@ export const api = {
       /** The house season; the wall follows a parent's switch on its next read. */
       season?: SeasonPayload;
       branding?: HouseBranding;
+      /** The modules the house turned off (Setup, M6); absent while every one is on. Their blocks are absent too. */
+      off?: string[];
       blocks: {
         christmas?: ChristmasPanelBlock;
         scriptorium?: { people: PanelProgress[]; verse: { reference: string; text: string } | null };
@@ -4123,6 +4199,14 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(options),
     }),
+  adminProbeConnection: (kind: 'music-assistant' | 'photos', typed: Record<string, string>) =>
+    call<ConnectProbe>(`/api/admin/connect/${kind}/probe`, { method: 'POST', body: JSON.stringify(typed) }),
+  adminProbeAi: (provider: 'anthropic' | 'openai' | 'gemini', key?: string) =>
+    call<ConnectProbe>('/api/admin/connect/ai/probe', { method: 'POST', body: JSON.stringify({ provider, ...(key ? { key } : {}) }) }),
+  adminCalendarStart: (feed: CalendarFeedChoice) =>
+    call<CalendarStart>('/api/admin/connect/calendar/start', { method: 'POST', body: JSON.stringify({ feed }) }),
+  adminCalendarFinish: (url: string) =>
+    call<CalendarConnected>('/api/admin/connect/calendar/finish', { method: 'POST', body: JSON.stringify({ url }) }),
   adminSettings: () => call<SetupSettings>('/api/admin/settings'),
   adminSaveSettings: (values: Record<string, string>) =>
     call<SetupSettings>('/api/admin/settings', {
@@ -4137,6 +4221,17 @@ export const api = {
     call<{ ok: true; restarting: true; started_at: string }>('/api/admin/restart', {
       method: 'POST',
     }),
+  // Setup M8: the settings bundle and the first passwords' file. The export and the
+  // bundle are downloaded by the browser itself, from links (screens/SetupBackup.tsx).
+  adminPreviewBundle: (bundle: unknown) =>
+    call<BundlePreview>('/api/admin/config-bundle/preview', { method: 'POST', body: JSON.stringify({ bundle }) }),
+  adminApplyBundle: (bundle: unknown) =>
+    call<{ applied: { settings: number; rooms: number; areas: number }; preview: BundlePreview }>('/api/admin/config-bundle/apply', {
+      method: 'POST',
+      body: JSON.stringify({ bundle }),
+    }),
+  adminDeleteInitialCredentials: () =>
+    call<{ ok: true; initial_credentials: false }>('/api/admin/initial-credentials', { method: 'DELETE' }),
   adminIlluminator: () => call<AdminIlluminator>('/api/admin/illuminator'),
   adminSetIlluminatorCap: (image_daily_cap: number) =>
     call<AdminIlluminator>('/api/admin/illuminator', {

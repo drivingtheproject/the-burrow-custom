@@ -45,6 +45,16 @@ export function wallPlacesOn(ready: Readonly<Record<WallPlaceId, boolean>> = WAL
 }
 
 /**
+ * The module each place belongs to. A place whose module the house turned off
+ * at the Keeper's Desk (Setup, M6; `off` on /api/panel) is left out, exactly as
+ * it is while its lane is off, so the note leaves the photo its own box and the
+ * header keeps its row without the TIMER.
+ */
+export const WALL_PLACE_FEATURE: Readonly<Record<WallPlaceId, string>> = {
+  weather: 'map', timer: 'map', note: 'owlery', dinner: 'grocery', countdown: 'calendar', koin: 'tasks', people: 'pensieve',
+};
+
+/**
  * The places the board draws on this house day: those that are on, less the
  * dinner on a day that has none. A day with no dinner says nothing about
  * dinner (run ISA ISC-93; the lead's call of 2026-11-22 14:01), so its place,
@@ -70,8 +80,10 @@ export function wallPlacesToday(
   now?: Date,
   people?: readonly WallPerson[] | null,
   countdowns?: readonly CalendarCountdown[] | null,
+  off?: readonly string[],
 ): WallPlaceId[] {
   return on.filter((id) => {
+    if (off?.includes(WALL_PLACE_FEATURE[id])) return false;
     if (id === 'dinner') return dinnerOn(dinner, day) !== null;
     if (id === 'countdown') return comingCountdowns(countdowns, day).length > 0;
     if (id === 'weather') return now !== undefined && currentWeather(weather, now) !== null;

@@ -21,7 +21,7 @@ git clone https://github.com/theNetworkChuck/the-burrow.git
 cd the-burrow
 
 bun install
-bun run seed     # Creates var/burrow.sqlite with demo family accounts & wall PINs 1111-4444
+bun run seed     # Creates var/burrow.sqlite with the admin account (admin / admin123); add --demo for the demo family
 bun run build    # Builds the Vite React client into client/dist
 bun start        # Listening on http://localhost:7780
 ```
@@ -40,7 +40,8 @@ The container automatically seeds `/app/var/burrow.sqlite` (persisted in the `bu
 ### Open Your Screens
 
 - **Kitchen Wall Dashboard (1920×1080, login-free on LAN)**: [`http://localhost:7780/panel`](http://localhost:7780/panel)
-- **Family Portal (Phone & Desktop)**: [`http://localhost:7780/`](http://localhost:7780/) (initial parent sign-in credentials are written to `var/initial-credentials.txt` on first seed, or in Docker via `docker compose exec burrow cat /app/var/initial-credentials.txt`; kids' demo wall PINs are `1111`, `2222`, `3333`, `4444`).
+- **Family Portal (Phone & Desktop)**: [`http://localhost:7780/`](http://localhost:7780/). Sign in as **`admin`** with the password **`admin123`**: you land on the Keeper's Desk, where you change that password, add the parents and the children, and set up the house. The admin account is never shown to the family.
+- **Want the demo family to look around first?** Seed with `bun run seed --demo` instead: its sign-ins are written to `var/initial-credentials.txt` (in Docker: `docker compose exec burrow cat /app/var/initial-credentials.txt`), and the kids' wall PINs are `1111`, `2222`, `3333`, `4444`. A roster in `data/family.local.json` is still seeded as before.
 
 ---
 
@@ -68,6 +69,22 @@ When the kitchen wall sits idle, it transforms into **The Daily Burrow**—a Min
 Tap **THE HOUSE** in the bottom dock to open the interactive two-floor architectural map (`Living Room`, `Kitchen`, `Dining Room`, `Entry`, `Study`, `Upstairs Hall`, `Primary Bedroom`, `Kids Room 1`, `Kids Room 2`, `Bath`). In demo mode, tapping any candle, spell, or TV remote button updates the in-memory house state immediately.
 
 ![The Two-Floor Marauder's Map](docs/screenshots/wall-map.png)
+
+---
+
+## Make It Yours from the Keeper's Desk (No Files, No Shell)
+
+Sign in as `admin` (or a parent) and open **Keeper → Setup**. A new house shows *First steps* at the top: change the admin password, add the family, name the house. Everything below can be done from a phone, and nothing in it needs an AI agent or a terminal:
+
+- **House & branding**: the house name, the Daily's title, the coin's name, the timezone, and the demo stand-ins on or off.
+- **Features**: turn off any module your family doesn't use (Music, Pensieve, the Remembrall, …). It leaves the menu, the home screen and the kitchen wall. Its data is kept and still exported.
+- **People**: add a person in one go (password, wall PIN, Koin earning, decks, home speaker), archive or delete someone, or *start fresh* with your own family.
+- **Home Assistant**: test the address and token before saving, then pick the weather, speakers and scripts from what your house actually has. Pat (the voice assistant) is set up with one press, which also writes the Home Assistant package for you.
+- **Music Assistant, Immich, Google Calendar, AI keys**: test each connection before saving. Google Calendar connects from a phone by pasting back one address.
+- **The Map** (Keeper → The Map): rename the plan's rooms (*Kids Room 1 → Aarav's Room*), and say which room each Home Assistant area is, so its devices are placed in one press.
+- **Backup & move**: download the export as one file, download a *settings bundle* (settings, roster and Map names, never a secret) and load it into another Burrow after seeing every change it makes. Delete `initial-credentials.txt` once everyone has their own password.
+
+A value saved at the desk wins over `.env`; put it back and `.env` applies again. Secrets (tokens, keys) are encrypted in the database with `var/settings.key`. Keep that file with your backups: `bun run snapshot` copies it beside each snapshot.
 
 ---
 
@@ -122,7 +139,8 @@ The Burrow stores all durable data in a single local SQLite file (`var/burrow.sq
 bun start                        # Start the server on http://0.0.0.0:7780
 bun run dev                      # Start with hot reload
 bun run build                    # Build the React client (client/dist)
-bun run seed                     # Seed initial database from data/family.local.json or data/family.json
+bun run seed                     # New house: the admin account (admin / admin123) and the shared content; seeds data/family.local.json if present
+bun run seed --demo              # The same, with the demo family from data/family.json
 bun run reset-family --yes       # Checkpoint WAL, archive var/burrow.sqlite, and reseed cleanly
 bun run verify-custom            # Validate family config, Map rooms/SVGs, CSS tokens, AGENTS.md, and TypeScript
 bunx tsc --noEmit                # Typecheck server, client, shared, and tools
@@ -130,6 +148,7 @@ bun test                         # Run the test suite
 bun run export                   # Export all durable tables to human-readable Markdown/JSON
 bun run restore-drill            # Rebuild a fresh DB from export/ and verify every table matches
 bun run roundtrip                # Prove export -> restore -> export is byte-identical
+bun run snapshot                 # Verified SQLite snapshot to ~/Backups/burrow (BURROW_BACKUP), with settings.key beside it
 ```
 
 ---

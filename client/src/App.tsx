@@ -29,6 +29,7 @@ import { Home } from './screens/Home.tsx';
 import { Owlery } from './screens/Owlery.tsx';
 import { Review } from './screens/Review.tsx';
 import { makeSessionReader } from './live-session.ts';
+import { featureOffHrefs, rememberFeatureOffHrefs } from './features.ts';
 import { Family } from './screens/Family.tsx';
 import { Profile } from './screens/Profile.tsx';
 import { Panel } from './screens/Panel.tsx';
@@ -95,6 +96,14 @@ export function navHrefIsActive(href: string, path: string): boolean {
         path === '/illuminator')) ||
     (['/calendar', '/tasks', '/wall-settings'].includes(href) && path.startsWith(`${href}/`))
   );
+}
+
+/**
+ * Is this address a screen of a feature the house turned off (Setup, M6)? Its
+ * API answers 404 while it is off, so an old bookmark lands on Home instead.
+ */
+export function featureOffPath(path: string, offHrefs: readonly string[]): boolean {
+  return offHrefs.some((href) => navHrefIsActive(href, path) || (href === '/remembrall' && path === '/review'));
 }
 
 export function doorwayNeedsHardNavigation(href: string): boolean {
@@ -260,7 +269,7 @@ export function App() {
   const [seasonHeard, setSeasonHeard] = useState(false);
   const [sessionReader] = useState(() => makeSessionReader(() => api.session(), s => {
     identify(s.user ? { person: s.impersonating?.real.id ?? s.user.id, viewedAs: s.impersonating?.as.id ?? null, role: s.user.role } : null);
-    setMe(s.user); setNav(s.nav ?? []); setImpersonating(s.impersonating); setBranding(s.branding);
+    setMe(s.user); setNav(s.nav ?? []); setImpersonating(s.impersonating); setBranding(s.branding); rememberFeatureOffHrefs(s.off_hrefs);
     if (s.user) { setSeason(s.season ?? BASE_SEASON); setSeasonHeard(true); }
   }));
   const [screenGen, setScreenGen] = useState(0);
@@ -408,6 +417,12 @@ export function App() {
 
   if (me === null) {
     return <SignIn onDone={loadSession} />;
+  }
+
+  // A feature the house turned off (Setup, M6): its API is gone, so an old bookmark lands on Today through
+  // HomeDoor, the seam that rewrites the address and the path together; nothing of the feature is drawn.
+  if (featureOffPath(path, featureOffHrefs())) {
+    return <HomeDoor path={path} land={() => { window.history.replaceState({}, '', '/'); setPath('/'); }}><div className="app"><div className="weave" /></div></HomeDoor>;
   }
 
   const door = oldRemembrallPath(path) ? remembrallDoor(path, window.location.search, me) : null;

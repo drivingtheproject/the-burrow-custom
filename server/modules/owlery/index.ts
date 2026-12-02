@@ -335,7 +335,7 @@ export function claimOwl(
 ): Owl {
   if (owlFor(db, userId)) throw badRequest('this person already has an owl');
   // guests: already filters guests: SQL restricts the household roster
-  if (!db.query("SELECT 1 FROM users WHERE id = ? AND role <> 'guest'").get(userId)) {
+  if (!db.query("SELECT 1 FROM users WHERE id = ? AND role <> 'guest' AND house_admin = 0").get(userId)) {
     throw badRequest('choose somebody who lives here');
   }
   const chosenPortrait = validPortrait(portrait);
@@ -372,7 +372,7 @@ export function allOwls(db: DB, at?: Date): Owl[] | Array<Owl & { care: OwlCareS
       `SELECT o.user_id, o.portrait, o.name
          FROM owlery_owls o
          JOIN users u ON u.id = o.user_id
-        WHERE u.role <> 'guest'
+        WHERE u.role <> 'guest' AND u.house_admin = 0
         ORDER BY u.sort, u.name`,
     )
     .all();
@@ -426,7 +426,7 @@ export function sendLetter(
   if (
     audience !== 'everyone' &&
     // guests: already filters guests: SQL restricts the household roster
-    !db.query("SELECT 1 FROM users WHERE id = ? AND role <> 'guest'").get(audience)
+    !db.query("SELECT 1 FROM users WHERE id = ? AND role <> 'guest' AND house_admin = 0").get(audience)
   ) {
     throw badRequest('choose somebody who lives here');
   }

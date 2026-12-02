@@ -8,6 +8,7 @@ import {
   endSession,
   getUser,
   hashSecret,
+  isHouseAdmin,
   isLocked,
   listGrants,
   listSessions,
@@ -29,11 +30,13 @@ import {
 import { aiImageUsage } from './ai.ts';
 import { handleSettings } from './admin-settings.ts';
 import { handleHome } from './admin-home.ts';
+import { handleConnect } from './admin-connect.ts';
+import { handleBackup } from './admin-backup.ts';
 import { onboardOptions, onboardPerson } from './family/onboard.ts';
 import { deletePerson, personHistory } from './family/removal.ts';
 import { cancelFreshStart, freshStartStatus, requestFreshStart } from './family/fresh-start.ts';
 import { isSupervised, scheduleRestart } from './settings/restart.ts';
-import { badRequest, forbidden, matchPath, notFound } from './lib/http.ts';
+import { badRequest, conflict, forbidden, matchPath, notFound } from './lib/http.ts';
 import { now } from './lib/ids.ts';
 import { MODULES } from './modules/index.ts';
 import { dayKey } from './modules/scriptorium/day.ts';
@@ -345,6 +348,7 @@ function adminPerson(db: DB, user: User) {
   const { secret_hash, ...safe } = user;
   return {
     ...safe,
+    house_admin: user.house_admin === 1,
     grants: listGrants(db, user.id),
     has_secret: secret_hash !== null,
     locked: isLocked(db, user),
@@ -356,6 +360,9 @@ function personOrThrow(db: DB, id: string): User {
   if (!user) throw notFound('no such person');
   return user;
 }
+
+/** The house admin stays: a house always has a way in (simple setup). */
+const HOUSE_ADMIN_STAYS = 'the admin account always stays; change its name or password instead';
 
 /** An enabled Keeper who is the only one left. */
 function isLastKeeper(db: DB, user: User): boolean {
@@ -491,6 +498,16 @@ export async function handleAdmin(
     return handleSettings(db, actor, req, sub, body, ip);
   }
 
+  // Setup (M8): the settings bundle, the export as one download, and the first passwords' file.
+  if (sub === '/config-bundle' || sub.startsWith('/config-bundle/') || sub === '/export' || sub === '/initial-credentials') {
+    return handleBackup(db, actor, req, sub, body);
+  }
+
+  // Setup (M5): testing the other connections and connecting Google Calendar from a phone.
+  if (sub.startsWith('/connect/')) {
+    return handleConnect(db, actor, req, sub, body);
+  }
+
   // Setup (M4): testing Home Assistant and setting up the voice assistant.
   if (sub.startsWith('/home-assistant/') || sub.startsWith('/voice/')) {
     return handleHome(db, actor, req, sub, body);
@@ -511,10 +528,11 @@ export async function handleAdmin(
     const person = personOrThrow(db, historyRoute.id!);
     const found = personHistory(db, person.id);
     const self = actor.kind === 'user' && actor.user.id === person.id;
+    const stays = isHouseAdmin(person);
     return {
       history: found.history,
-      deletable: found.deletable && !self && !isLastKeeper(db, person),
-      reason: self ? 'you cannot remove yourself' : isLastKeeper(db, person) ? 'make someone else a keeper first' : found.deletable ? null : 'they have history in the house',
+      deletable: found.deletable && !self && !stays && !isLastKeeper(db, person),
+      reason: stays ? HOUSE_ADMIN_STAYS : self ? 'you cannot remove yourself' : isLastKeeper(db, person) ? 'make someone else a keeper first' : found.deletable ? null : 'they have history in the house',
       archived: person.disabled_at !== null,
     };
   }
@@ -522,6 +540,7 @@ export async function handleAdmin(
   const removeRoute = matchPath('/people/:id', sub);
   if (removeRoute && req.method === 'DELETE') {
     const person = personOrThrow(db, removeRoute.id!);
+    if (isHouseAdmin(person)) throw conflict(HOUSE_ADMIN_STAYS);
     if (actor.kind === 'user' && actor.user.id === person.id) throw badRequest('you cannot remove yourself');
     if (isLastKeeper(db, person)) throw badRequest('that would leave nobody holding the keys — make someone else a keeper first');
     const { removed } = deletePerson(db, person.id);
@@ -643,6 +662,7 @@ export async function handleAdmin(
   if (disableRoute && req.method === 'POST') {
     const user = db.transaction(() => {
       const current = personOrThrow(db, disableRoute.id!);
+      if (isHouseAdmin(current)) throw conflict(HOUSE_ADMIN_STAYS);
       keepOneActiveAdmin(db, current);
       return setDisabled(db, current.id, true);
     })();
@@ -661,6 +681,7 @@ export async function handleAdmin(
   if (personRoute && req.method === 'PATCH') {
     const patch = await body<UserPatch>();
     const current = personOrThrow(db, personRoute.id!);
+    if (isHouseAdmin(current) && patch?.role !== undefined && patch.role !== 'admin') throw conflict(HOUSE_ADMIN_STAYS);
     const update = db.transaction(() => {
       if (
         current.role === 'admin'

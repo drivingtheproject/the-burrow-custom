@@ -13,6 +13,7 @@
  */
 
 import type { DB } from '../../db.ts';
+import { featureOn } from '../../features.ts';
 import { dayOf, shiftDay, startOfDay, tz } from '../calendar/time.ts';
 import { ImmichError, immichConfig, listPeople, searchMetadataAll, timelineBuckets, type ImmichConfig, type TimelineBucket } from './immich.ts';
 import { assetPeople, rankImages, rankYear, storedItems, type PensieveStatus, type StoredItem, type StoredPerson } from './items.ts';
@@ -288,6 +289,8 @@ export function startPensieve(db: DB): void {
   if (rt.timer) return;
   sweepOrphans(db);
   const run = () => {
+    // Turned off at the Keeper's Desk: no call to the photo server until it is on again (M6).
+    if (!featureOn('pensieve')) return;
     void syncPensieve(db, Date.now())
       .then((outcome) => {
         logOutcome(outcome);
