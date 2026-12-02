@@ -2365,6 +2365,115 @@ export type AdminOverview = Progress & {
   last_review: string | null;
 };
 
+/** The Keeper's Desk · Setup: one setting as `GET /api/admin/settings` answers it (server/admin-settings.ts). */
+export type SetupSettingKind =
+  | 'text' | 'url' | 'secret' | 'choice' | 'whole' | 'entity' | 'timezone' | 'nets' | 'speakers' | 'username';
+export type SetupSettingSource = 'desk' | 'env' | 'default';
+export type SetupSetting = {
+  key: string;
+  group: string;
+  label: string;
+  help: string;
+  kind: SetupSettingKind;
+  secret: boolean;
+  applies: 'live' | 'restart';
+  env_only: boolean;
+  choices?: readonly { value: string; label: string }[];
+  domains?: readonly string[];
+  min?: number;
+  max?: number;
+  placeholder?: string;
+  source: SetupSettingSource;
+  value: string | null;
+  desk: null | {
+    value?: string;
+    hint?: string;
+    blank?: true;
+    unreadable?: true;
+    updated_at: string;
+    updated_by: string;
+  };
+  env: null | { value?: string; hint?: string; blank?: true };
+  fallback: string | null;
+  restart_pending: boolean;
+};
+export type SetupGroup = { id: string; label: string; note: string };
+export type SetupSettings = {
+  groups: SetupGroup[];
+  settings: SetupSetting[];
+  restart_pending: string[];
+  key_file: string | null;
+  your_address: string;
+  inside_wall_nets: boolean;
+  can_restart: boolean;
+  started_at: string;
+};
+
+/** The Keeper's Desk · Setup M3: adding a person in one go (server/family/onboard.ts). */
+export type OnboardOptions = {
+  decks: { id: string; name: string }[];
+  speakers: { id: string; name: string }[];
+  coin_name: string;
+  suggested_password: string;
+};
+export type OnboardDraft = {
+  name: string;
+  username: string;
+  glyph: string;
+  role: 'admin' | 'member' | 'guest';
+  birthday?: string | null;
+  pronoun?: 'her' | 'him';
+  called?: string | null;
+  sort?: number;
+  generate_password?: boolean;
+  secret?: string;
+  pin?: string | null;
+  earns_koin?: boolean;
+  decks?: string[];
+  home_speaker?: string | null;
+  grants?: string[];
+};
+export type PersonHistory = { history: string[]; deletable: boolean; reason: string | null; archived: boolean };
+export type FreshStartStatus = { pending: boolean; requested_at: string | null; failed: boolean; can_restart: boolean };
+export type FreshMemberDraft = {
+  name: string;
+  username: string;
+  role: 'admin' | 'member';
+  glyph: string;
+  birthday?: string | null;
+  pin?: string | null;
+  earns_koin?: boolean;
+};
+export type FreshStartAnswer = {
+  pending: true;
+  requested_at: string;
+  restarting: boolean;
+  passwords: { name: string; username: string; password: string }[];
+};
+
+/** The Keeper's Desk · Setup M4 (server/admin-home.ts). */
+export type HAEntityOption = { id: string; name: string };
+export type HAProbe =
+  | {
+      ok: true;
+      version: string | null;
+      location: string | null;
+      time_zone: string | null;
+      total: number;
+      counts: Record<string, number>;
+      weather: HAEntityOption[];
+      scripts: HAEntityOption[];
+      speakers: HAEntityOption[];
+      tested_at: string;
+    }
+  | { ok: false; reason: string; status?: number; tested_at: string };
+export type VoiceSetupAnswer = {
+  pat: { username: string; token_id: string };
+  zone: { token_id: string; acts_for: string } | null;
+  package_yaml: string;
+  secrets_yaml: string;
+};
+
 export type AdminIlluminator = {
   image_daily_cap: number;
   usage: {
@@ -3988,6 +4097,46 @@ export const api = {
       method: 'POST',
     }),
   adminScopes: () => call<ScopeOption[]>('/api/admin/scopes'),
+  adminOnboardOptions: () => call<OnboardOptions>('/api/admin/people/onboard/options'),
+  adminOnboard: (draft: OnboardDraft) =>
+    call<{ person: AdminPerson; password: string | null }>('/api/admin/people/onboard', {
+      method: 'POST',
+      body: JSON.stringify(draft),
+    }),
+  adminPersonHistory: (id: string) => call<PersonHistory>(`/api/admin/people/${encodeURIComponent(id)}/history`),
+  adminDeletePerson: (id: string) =>
+    call<{ ok: true }>(`/api/admin/people/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  adminFreshStart: () => call<FreshStartStatus>('/api/admin/fresh-start'),
+  adminRequestFreshStart: (members: FreshMemberDraft[], confirm: string, demo: 'on' | 'off') =>
+    call<FreshStartAnswer>('/api/admin/fresh-start', {
+      method: 'POST',
+      body: JSON.stringify({ members, confirm, demo }),
+    }),
+  adminCancelFreshStart: () => call<{ ok: true }>('/api/admin/fresh-start', { method: 'DELETE' }),
+  adminProbeHomeAssistant: (typed: { url?: string; token?: string } = {}) =>
+    call<HAProbe>('/api/admin/home-assistant/probe', {
+      method: 'POST',
+      body: JSON.stringify(typed),
+    }),
+  adminSetupVoice: (options: { burrow_url: string; speaker?: string; tv?: string; zone_mode: boolean }) =>
+    call<VoiceSetupAnswer>('/api/admin/voice/setup', {
+      method: 'POST',
+      body: JSON.stringify(options),
+    }),
+  adminSettings: () => call<SetupSettings>('/api/admin/settings'),
+  adminSaveSettings: (values: Record<string, string>) =>
+    call<SetupSettings>('/api/admin/settings', {
+      method: 'PATCH',
+      body: JSON.stringify({ values }),
+    }),
+  adminResetSetting: (key: string) =>
+    call<SetupSettings>(`/api/admin/settings/${encodeURIComponent(key)}/reset`, {
+      method: 'POST',
+    }),
+  adminRestart: () =>
+    call<{ ok: true; restarting: true; started_at: string }>('/api/admin/restart', {
+      method: 'POST',
+    }),
   adminIlluminator: () => call<AdminIlluminator>('/api/admin/illuminator'),
   adminSetIlluminatorCap: (image_daily_cap: number) =>
     call<AdminIlluminator>('/api/admin/illuminator', {

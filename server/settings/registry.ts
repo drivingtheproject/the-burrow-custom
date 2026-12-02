@@ -102,8 +102,8 @@ export const SETTINGS: readonly SettingDef[] = [
   },
   {
     key: 'BURROW_TZ', group: 'house', kind: 'timezone', applies: 'restart',
-    label: 'Timezone', help: 'Decides when the family day turns over.',
-    placeholder: 'Europe/Berlin', fallback: "the server's clock",
+    label: 'Timezone', help: 'Decides when the family day turns over. A name like Europe/Berlin.',
+    fallback: "the server's clock",
   },
   {
     key: 'BURROW_DEMO_MODE', group: 'house', kind: 'choice', applies: 'live', choices: ON_OFF,
@@ -258,6 +258,12 @@ export const SETTINGS: readonly SettingDef[] = [
     choices: [{ value: '1', label: 'Trusted' }, { value: '0', label: 'Not trusted' }],
     label: 'Reverse proxy', help: 'Set in the environment only: it decides which address a request comes from.',
     fallback: 'not trusted',
+  },
+  {
+    key: 'BURROW_SUPERVISED', group: 'network', kind: 'choice', applies: 'restart', envOnly: true,
+    choices: [{ value: '1', label: 'Yes' }, { value: '0', label: 'No' }],
+    label: 'Restarts itself', help: 'Set to 1 when systemd (Restart=always) brings The Burrow back; Docker is detected on its own.',
+    fallback: 'only inside Docker',
   },
   {
     key: 'BURROW_HOST', group: 'network', kind: 'text', applies: 'restart', envOnly: true,

@@ -182,6 +182,16 @@ describe("the Keeper's Desk is human-only, even to the widest token", () => {
     ['GET', '/api/admin/settings'],
     ['PATCH', '/api/admin/settings'],
     ['POST', '/api/admin/settings/placeholder/reset'],
+    ['POST', '/api/admin/restart'],
+    ['GET', '/api/admin/people/onboard/options'],
+    ['POST', '/api/admin/people/onboard'],
+    ['GET', '/api/admin/people/placeholder/history'],
+    ['DELETE', '/api/admin/people/placeholder'],
+    ['GET', '/api/admin/fresh-start'],
+    ['POST', '/api/admin/fresh-start'],
+    ['DELETE', '/api/admin/fresh-start'],
+    ['POST', '/api/admin/home-assistant/probe'],
+    ['POST', '/api/admin/voice/setup'],
     ['GET', '/api/audit'],
   ];
 
@@ -964,6 +974,16 @@ describe("the Keeper's Desk — sessions, audit, and agent keys", () => {
       { method: 'GET', path: '/settings' },
       { method: 'PATCH', path: '/settings', body: { values: { BURROW_HOUSE_NAME: 'Nope' } } },
       { method: 'POST', path: '/settings/BURROW_HOUSE_NAME/reset' },
+      { method: 'POST', path: '/restart' },
+      { method: 'GET', path: '/people/onboard/options' },
+      { method: 'POST', path: '/people/onboard', body: {} },
+      { method: 'GET', path: `/people/${userId('Alex')}/history` },
+      { method: 'DELETE', path: `/people/${userId('Leo')}` },
+      { method: 'GET', path: '/fresh-start' },
+      { method: 'POST', path: '/fresh-start', body: {} },
+      { method: 'DELETE', path: '/fresh-start' },
+      { method: 'POST', path: '/home-assistant/probe', body: {} },
+      { method: 'POST', path: '/voice/setup', body: {} },
     ];
     expect(routes.length).toBeGreaterThan(0);
     for (const cookie of [nora, nana]) {

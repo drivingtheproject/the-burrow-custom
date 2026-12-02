@@ -593,7 +593,7 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
   if (path.startsWith('/api/admin/')) {
     requireScope(actor, 'core:read');
     if (!isAdmin(actor)) throw forbidden("the keeper's desk is for grown-ups");
-    return json(await handleAdmin(db, actor, req, url, body));
+    return json(await handleAdmin(db, actor, req, url, body, ip));
   }
 
   // ── module routes, mounted at /api/m/<id> ──
