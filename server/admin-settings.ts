@@ -16,6 +16,8 @@ import type { Actor } from './auth.ts';
 import { actorRef } from './actor.ts';
 import { audit } from './audit.ts';
 import { resetSharedHomeAssistant } from './ha.ts';
+import { runningLanes } from './modules/index.ts';
+import { startPensieve, stopPensieve } from './modules/pensieve/sync.ts';
 import { badRequest, conflict, matchPath, notFound } from './lib/http.ts';
 import { inNets } from './lib/nets.ts';
 import { now } from './lib/ids.ts';
@@ -183,6 +185,12 @@ export function applyStoredSettings(db: DB): SettingDef[] {
   const changed = applyOverlay(overlayValues(db));
   const reconnects = new Set(changed.map((def) => def.reconnect).filter((name) => name !== undefined));
   if (reconnects.has('home-assistant')) resetSharedHomeAssistant();
+  // The photo lane reads its address once, when it starts: start it again, but
+  // only in the server that runs it (a test or a script never started one).
+  if (reconnects.has('photos') && runningLanes() === db) {
+    stopPensieve(db);
+    startPensieve(db);
+  }
   return changed;
 }
 

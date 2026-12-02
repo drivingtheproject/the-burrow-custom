@@ -33,7 +33,15 @@ export function moduleById(id: string): BurrowModule | undefined {
  * acquires a timer (`server/module.ts` § start).
  */
 export function startModules(db: DB, mods: BurrowModule[] = MODULES): void {
+  lanesDb = db;
   for (const m of mods) m.start?.(db);
+}
+
+let lanesDb: DB | null = null;
+
+/** The database whose background lanes are running in this process, if any (the server's; never a test's). */
+export function runningLanes(): DB | null {
+  return lanesDb;
 }
 
 // These take the module list as an argument so a test can pass a filtered one

@@ -222,3 +222,10 @@
   color: var(--ink); font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; letter-spacing: normal; text-transform: none;
   white-space: pre;
 }
+
+/* ── M5: connection tests and the calendar connect ── */
+.setup-steps-list { display: grid; gap: 12px; margin: 0; padding-left: 20px; color: var(--ink); font-size: 14px; line-height: 1.5; }
+.setup-steps-list code { overflow-wrap: anywhere; }
+.setup-calendars { display: grid; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; }
+.setup-calendars li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.setup-calendars small { color: var(--ink-2); font-size: 12px; overflow-wrap: anywhere; }
