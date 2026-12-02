@@ -78,7 +78,7 @@ export type SettingDef = {
   /** What the code uses when neither the desk nor the environment sets it, in words. */
   fallback?: string;
   /** A connection to rebuild after the value changes, so the change applies without a restart. */
-  reconnect?: 'home-assistant';
+  reconnect?: 'home-assistant' | 'photos';
 };
 
 const ON_OFF = [
@@ -169,11 +169,11 @@ export const SETTINGS: readonly SettingDef[] = [
 
   // ── photos ──
   {
-    key: 'BURROW_IMMICH_URL', group: 'photos', kind: 'url', applies: 'restart',
+    key: 'BURROW_IMMICH_URL', group: 'photos', kind: 'url', applies: 'live', reconnect: 'photos',
     label: 'Immich address', help: 'Your Immich server.', placeholder: 'http://immich.local:2283',
   },
   {
-    key: 'BURROW_IMMICH_KEY', group: 'photos', kind: 'secret', applies: 'restart',
+    key: 'BURROW_IMMICH_KEY', group: 'photos', kind: 'secret', applies: 'live', reconnect: 'photos',
     label: 'Immich API key', help: 'From Immich: Account settings → API keys.',
   },
   {

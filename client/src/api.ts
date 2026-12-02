@@ -2474,6 +2474,17 @@ export type VoiceSetupAnswer = {
   secrets_yaml: string;
 };
 
+/** The Keeper's Desk · Setup M5 (server/admin-connect.ts). */
+export type ConnectProbe = { ok: boolean; headline: string; detail: string; tested_at: string };
+export type CalendarFeedChoice = 'family' | 'work' | 'wall';
+export type CalendarStart = { auth_url: string; redirect_uri: string; feed: CalendarFeedChoice; expires_in_minutes: number };
+export type CalendarConnected = {
+  feed: CalendarFeedChoice;
+  saved: string;
+  calendars: { id: string; summary: string; primary: boolean }[];
+  role?: string;
+};
+
 export type AdminIlluminator = {
   image_daily_cap: number;
   usage: {
@@ -4123,6 +4134,14 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(options),
     }),
+  adminProbeConnection: (kind: 'music-assistant' | 'photos', typed: Record<string, string>) =>
+    call<ConnectProbe>(`/api/admin/connect/${kind}/probe`, { method: 'POST', body: JSON.stringify(typed) }),
+  adminProbeAi: (provider: 'anthropic' | 'openai' | 'gemini', key?: string) =>
+    call<ConnectProbe>('/api/admin/connect/ai/probe', { method: 'POST', body: JSON.stringify({ provider, ...(key ? { key } : {}) }) }),
+  adminCalendarStart: (feed: CalendarFeedChoice) =>
+    call<CalendarStart>('/api/admin/connect/calendar/start', { method: 'POST', body: JSON.stringify({ feed }) }),
+  adminCalendarFinish: (url: string) =>
+    call<CalendarConnected>('/api/admin/connect/calendar/finish', { method: 'POST', body: JSON.stringify({ url }) }),
   adminSettings: () => call<SetupSettings>('/api/admin/settings'),
   adminSaveSettings: (values: Record<string, string>) =>
     call<SetupSettings>('/api/admin/settings', {
