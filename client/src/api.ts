@@ -114,6 +114,8 @@ export type SessionPayload = {
   /** The house season and this person's theme in it; signed in only (D-season). */
   season?: SeasonPayload;
   branding?: HouseBranding;
+  /** The menu addresses of features the house turned off (Setup, M6); absent while all are on. */
+  off_hrefs?: string[];
   impersonating?: {
     as: { id: string; name: string; glyph: string };
     real: { id: string; name: string };
@@ -2367,7 +2369,7 @@ export type AdminOverview = Progress & {
 
 /** The Keeper's Desk · Setup: one setting as `GET /api/admin/settings` answers it (server/admin-settings.ts). */
 export type SetupSettingKind =
-  | 'text' | 'url' | 'secret' | 'choice' | 'whole' | 'entity' | 'timezone' | 'nets' | 'speakers' | 'username';
+  | 'text' | 'url' | 'secret' | 'choice' | 'whole' | 'entity' | 'timezone' | 'nets' | 'speakers' | 'username' | 'features';
 export type SetupSettingSource = 'desk' | 'env' | 'default';
 export type SetupSetting = {
   key: string;
@@ -2378,7 +2380,8 @@ export type SetupSetting = {
   secret: boolean;
   applies: 'live' | 'restart';
   env_only: boolean;
-  choices?: readonly { value: string; label: string }[];
+  /** For `features`, every registered module: its id, title, menu address and what turning it off hides. */
+  choices?: readonly { value: string; label: string; href?: string; note?: string }[];
   domains?: readonly string[];
   min?: number;
   max?: number;
@@ -2472,6 +2475,17 @@ export type VoiceSetupAnswer = {
   zone: { token_id: string; acts_for: string } | null;
   package_yaml: string;
   secrets_yaml: string;
+};
+
+/** The Keeper's Desk · Setup M5 (server/admin-connect.ts). */
+export type ConnectProbe = { ok: boolean; headline: string; detail: string; tested_at: string };
+export type CalendarFeedChoice = 'family' | 'work' | 'wall';
+export type CalendarStart = { auth_url: string; redirect_uri: string; feed: CalendarFeedChoice; expires_in_minutes: number };
+export type CalendarConnected = {
+  feed: CalendarFeedChoice;
+  saved: string;
+  calendars: { id: string; summary: string; primary: boolean }[];
+  role?: string;
 };
 
 export type AdminIlluminator = {
@@ -3820,6 +3834,8 @@ export const api = {
       /** The house season; the wall follows a parent's switch on its next read. */
       season?: SeasonPayload;
       branding?: HouseBranding;
+      /** The modules the house turned off (Setup, M6); absent while every one is on. Their blocks are absent too. */
+      off?: string[];
       blocks: {
         christmas?: ChristmasPanelBlock;
         scriptorium?: { people: PanelProgress[]; verse: { reference: string; text: string } | null };
@@ -4123,6 +4139,14 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(options),
     }),
+  adminProbeConnection: (kind: 'music-assistant' | 'photos', typed: Record<string, string>) =>
+    call<ConnectProbe>(`/api/admin/connect/${kind}/probe`, { method: 'POST', body: JSON.stringify(typed) }),
+  adminProbeAi: (provider: 'anthropic' | 'openai' | 'gemini', key?: string) =>
+    call<ConnectProbe>('/api/admin/connect/ai/probe', { method: 'POST', body: JSON.stringify({ provider, ...(key ? { key } : {}) }) }),
+  adminCalendarStart: (feed: CalendarFeedChoice) =>
+    call<CalendarStart>('/api/admin/connect/calendar/start', { method: 'POST', body: JSON.stringify({ feed }) }),
+  adminCalendarFinish: (url: string) =>
+    call<CalendarConnected>('/api/admin/connect/calendar/finish', { method: 'POST', body: JSON.stringify({ url }) }),
   adminSettings: () => call<SetupSettings>('/api/admin/settings'),
   adminSaveSettings: (values: Record<string, string>) =>
     call<SetupSettings>('/api/admin/settings', {
