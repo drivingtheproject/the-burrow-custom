@@ -2451,6 +2451,29 @@ export type FreshStartAnswer = {
   passwords: { name: string; username: string; password: string }[];
 };
 
+/** The Keeper's Desk · Setup M4 (server/admin-home.ts). */
+export type HAEntityOption = { id: string; name: string };
+export type HAProbe =
+  | {
+      ok: true;
+      version: string | null;
+      location: string | null;
+      time_zone: string | null;
+      total: number;
+      counts: Record<string, number>;
+      weather: HAEntityOption[];
+      scripts: HAEntityOption[];
+      speakers: HAEntityOption[];
+      tested_at: string;
+    }
+  | { ok: false; reason: string; status?: number; tested_at: string };
+export type VoiceSetupAnswer = {
+  pat: { username: string; token_id: string };
+  zone: { token_id: string; acts_for: string } | null;
+  package_yaml: string;
+  secrets_yaml: string;
+};
+
 export type AdminIlluminator = {
   image_daily_cap: number;
   usage: {
@@ -4090,6 +4113,16 @@ export const api = {
       body: JSON.stringify({ members, confirm, demo }),
     }),
   adminCancelFreshStart: () => call<{ ok: true }>('/api/admin/fresh-start', { method: 'DELETE' }),
+  adminProbeHomeAssistant: (typed: { url?: string; token?: string } = {}) =>
+    call<HAProbe>('/api/admin/home-assistant/probe', {
+      method: 'POST',
+      body: JSON.stringify(typed),
+    }),
+  adminSetupVoice: (options: { burrow_url: string; speaker?: string; tv?: string; zone_mode: boolean }) =>
+    call<VoiceSetupAnswer>('/api/admin/voice/setup', {
+      method: 'POST',
+      body: JSON.stringify(options),
+    }),
   adminSettings: () => call<SetupSettings>('/api/admin/settings'),
   adminSaveSettings: (values: Record<string, string>) =>
     call<SetupSettings>('/api/admin/settings', {

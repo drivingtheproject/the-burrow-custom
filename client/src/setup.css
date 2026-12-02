@@ -201,3 +201,24 @@
   border: 1px solid var(--line-soft); border-radius: var(--radius-sm);
 }
 .setup-fresh-row legend { padding: 0 6px; color: var(--ink-2); font: 11px var(--display); letter-spacing: .2em; text-transform: uppercase; }
+
+/* ── M4: Home Assistant test, speakers, voice ── */
+.setup-ha, .setup-voice { display: grid; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.setup-voice p { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.5; }
+.setup-test { display: grid; gap: 4px; padding: 10px 12px; border-left: 3px solid var(--accent-2); background-color: var(--surface-2); }
+.setup-test[data-tone='warn'] { border-left-color: var(--accent); }
+.setup-test strong { color: var(--ink); font: 400 14px var(--display); }
+.setup-test span { color: var(--ink-2); font-size: 13px; line-height: 1.45; }
+.ad-button.setup-linkbutton { display: inline-flex; align-items: center; text-decoration: none; }
+
+.setup-speakers { display: grid; gap: 6px; font-family: var(--body); letter-spacing: normal; text-transform: none; }
+.setup-speaker { display: grid; gap: 6px; padding: 6px 10px; border: 1px solid var(--line-soft); border-radius: var(--radius-sm); }
+.setup-speaker[data-on='true'] { border-color: var(--accent-2); }
+.setup-speaker small { color: var(--ink-2); font-size: 11px; }
+
+.setup-code {
+  max-height: 320px; margin: 0; padding: 10px 12px; overflow: auto;
+  background-color: var(--surface-2); border: 1px solid var(--line-soft); border-radius: var(--radius-sm);
+  color: var(--ink); font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; letter-spacing: normal; text-transform: none;
+  white-space: pre;
+}
