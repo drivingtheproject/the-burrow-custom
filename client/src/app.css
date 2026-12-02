@@ -7187,3 +7187,11 @@ header.ad-section-head { display: grid; justify-content: start; gap: var(--sp-1)
     transition-property: none;
   }
 }
+
+/* The Map's rooms and Home Assistant's areas on the Keeper's Desk (Setup, M7a). */
+.map-rooms, .map-areas { display: grid; gap: var(--sp-3); }
+.map-rooms-floor { margin: 0; padding: 0; border: 0; min-width: 0; }
+.map-rooms-floor legend { margin-bottom: var(--sp-2); padding: 0; color: var(--gold-ink); font: 12px var(--display); letter-spacing: .2em; text-transform: uppercase; }
+@media (max-width: 640px) {
+  .map-rooms .ad-fields, .map-areas .ad-fields { grid-template-columns: minmax(0, 1fr); }
+}

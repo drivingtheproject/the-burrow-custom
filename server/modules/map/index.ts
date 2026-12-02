@@ -56,17 +56,23 @@ import {
 import { roomsWithSomeone } from './presence.ts';
 import { AREAS, ROOMS } from './rooms.ts';
 import {
+  areasView,
+  exportHouseRooms,
+  forgetAreaRoom,
+  namedFloors,
+  namedSpellZones,
+  placeByAreas,
+  restoreHouseRooms,
+  roomsView,
+  setAreaRoom,
+  setRoomName,
+} from './house-rooms.ts';
+import {
   houseDisplayName,
   mapSeedAreas,
   seedMapEntities,
 } from './seed.ts';
 
-const FLOORS = ([1, 2] as const).map((floor) => ({
-  floor,
-  rooms: ROOMS.filter((room) => room.floor === floor).map(
-    ({ floor: _floor, ...room }) => room,
-  ),
-}));
 
 const MOTION_RECENT_MS = 30_000;
 const DOG_RESTING_MS = 20 * 60 * 1_000;
@@ -289,6 +295,10 @@ function exportMap(db: DB): ExportFile[] {
       path: 'map/dog-sightings.json',
       content: JSON.stringify(dogSightings, null, 2) + '\n',
     },
+    // The house's room names and its Home Assistant areas' rooms (Setup, M7a), once it has any.
+    ...((rooms) => rooms.names.length || rooms.areas.length
+      ? [{ path: 'map/rooms.json', content: JSON.stringify(rooms, null, 2) + '\n' }]
+      : [])(exportHouseRooms(db)),
   ];
 }
 
@@ -308,6 +318,7 @@ function restoreMap(db: DB, files: readonly ExportFile[]): void {
   const entitiesPath = 'map/entities.json';
   const spellsPath = 'map/spells.json';
   const dogSightingsPath = 'map/dog-sightings.json';
+  const roomsPath = 'map/rooms.json';
   const has = (path: string) => files.some((file) => file.path === path);
   const read = (path: string): string => {
     const content = fileText(files, path);
@@ -572,6 +583,8 @@ function restoreMap(db: DB, files: readonly ExportFile[]): void {
         'INSERT INTO map_dog_sightings (room, at) VALUES (?, ?)',
       ).run(row.room, row.at);
     }
+    // The house's room names and area rooms (M7a); an export from before them has none.
+    if (has(roomsPath)) restoreHouseRooms(db, read(roomsPath));
   }).immediate();
 }
 
@@ -734,7 +747,7 @@ function state(
     byRoom.set(entity.room!, roomEntities);
   }
 
-  const floors = FLOORS.map(({ floor, rooms }) => ({
+  const floors = namedFloors(db).map(({ floor, rooms }) => ({
     floor,
     rooms: rooms.map((room) => {
       const roomEntities = byRoom.get(room.id) ?? [];
@@ -763,7 +776,7 @@ function state(
       includeAdultSpells,
     )),
     spells: visibleMapSpells(db, includeAdultSpells),
-    spellZones: SPELL_ZONES,
+    spellZones: namedSpellZones(db),
     dogs: dogPresence(db, client, at),
   };
 }
@@ -795,14 +808,14 @@ function anonymousPanelState(
 
 function mapping(db: DB, client: HomeAssistantClient | undefined) {
   return {
-    floors: FLOORS,
+    floors: namedFloors(db),
     roomArt: ROOM_ART,
     devices: mapEntities(db).map((entity) => ({
       ...entity,
       hidden: entity.hidden === 1,
     })),
     spells: mapSpells(db).filter(spell => !isDinnerScript(spell.entity_id)),
-    spellZones: SPELL_ZONES,
+    spellZones: namedSpellZones(db),
     spellEntities: spellCandidates(client),
   };
 }
@@ -1661,6 +1674,10 @@ export const map: BurrowModule = {
       sql: 'SELECT 1;', // Wall expansion placement runs in this ledger transaction.
       run: migrateWallExpansionPlacements,
     },
+    {
+      name: 'map/013_house_rooms.sql',
+      sql: readFileSync(join(import.meta.dir, 'migrations', '013_house_rooms.sql'), 'utf8'),
+    },
   ],
 
   routes: [
@@ -1785,6 +1802,69 @@ export const map: BurrowModule = {
           missing: report.missing.length,
         });
         return report;
+      },
+    },
+    // ── the house's rooms and Home Assistant's areas (Setup, M7a) ──
+    {
+      method: 'GET',
+      path: '/rooms',
+      scope: 'map:read',
+      admin: true,
+      handler: (ctx) => roomsView(ctx.db),
+    },
+    {
+      method: 'PATCH',
+      path: '/rooms/:id',
+      scope: 'map:write',
+      admin: true,
+      handler: async (ctx) => {
+        const body = await ctx.body<Record<string, unknown>>();
+        if (!body || typeof body !== 'object' || !('label' in body)) throw badRequest('send { "label": "…" }, or null for the plan\'s name');
+        const changed = setRoomName(ctx.db, ctx.params.id!, body.label);
+        audit(ctx.db, ctx.actor, 'map.room.name', changed.room, { before: changed.before, after: changed.after });
+        return roomsView(ctx.db);
+      },
+    },
+    {
+      method: 'GET',
+      path: '/areas',
+      scope: 'map:read',
+      admin: true,
+      handler: (ctx) => areasView(ctx.db),
+    },
+    {
+      method: 'PUT',
+      path: '/areas/:id',
+      scope: 'map:write',
+      admin: true,
+      handler: async (ctx) => {
+        const body = await ctx.body<Record<string, unknown>>();
+        if (!body || typeof body !== 'object' || !('room' in body)) throw badRequest('send { "room": "<room id>" or null, "name": "…" }');
+        const changed = setAreaRoom(ctx.db, ctx.params.id, body);
+        audit(ctx.db, ctx.actor, 'map.area.room', changed.area, { name: changed.name, before: changed.before, after: changed.after });
+        return areasView(ctx.db);
+      },
+    },
+    {
+      method: 'DELETE',
+      path: '/areas/:id',
+      scope: 'map:write',
+      admin: true,
+      handler: (ctx) => {
+        if (!forgetAreaRoom(ctx.db, ctx.params.id)) throw notFound('that area has no room chosen');
+        audit(ctx.db, ctx.actor, 'map.area.forget', String(ctx.params.id), {});
+        return areasView(ctx.db);
+      },
+    },
+    {
+      method: 'POST',
+      path: '/areas/place',
+      scope: 'map:write',
+      admin: true,
+      handler: async (ctx) => {
+        const report = await placeByAreas(ctx.db);
+        audit(ctx.db, ctx.actor, 'map.area.place', null, report);
+        return { ...report, ...(await areasView(ctx.db)) };
       },
     },
     {

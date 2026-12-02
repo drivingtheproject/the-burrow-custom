@@ -29,6 +29,8 @@ import {
 import { aiImageUsage } from './ai.ts';
 import { handleSettings } from './admin-settings.ts';
 import { handleHome } from './admin-home.ts';
+import { handleConnect } from './admin-connect.ts';
+import { handleBackup } from './admin-backup.ts';
 import { onboardOptions, onboardPerson } from './family/onboard.ts';
 import { deletePerson, personHistory } from './family/removal.ts';
 import { cancelFreshStart, freshStartStatus, requestFreshStart } from './family/fresh-start.ts';
@@ -489,6 +491,16 @@ export async function handleAdmin(
   // Setup (M1/M2): house configuration the desk keeps instead of `.env`, and the restart that applies it.
   if (sub === '/settings' || sub.startsWith('/settings/') || sub === '/restart') {
     return handleSettings(db, actor, req, sub, body, ip);
+  }
+
+  // Setup (M8): the settings bundle, the export as one download, and the first passwords' file.
+  if (sub === '/config-bundle' || sub.startsWith('/config-bundle/') || sub === '/export' || sub === '/initial-credentials') {
+    return handleBackup(db, actor, req, sub, body);
+  }
+
+  // Setup (M5): testing the other connections and connecting Google Calendar from a phone.
+  if (sub.startsWith('/connect/')) {
+    return handleConnect(db, actor, req, sub, body);
   }
 
   // Setup (M4): testing Home Assistant and setting up the voice assistant.

@@ -2,6 +2,8 @@
 
 Software is personal. You don't need to use our family names, our chore list, our floorplan, our hardware, or even the same smart-home and photo apps we use.
 
+Much of this no longer needs an AI agent: the **Keeper's Desk → Setup** page adds and removes people, connects Home Assistant, Immich, Music Assistant and Google Calendar, turns features off, and renames the Map's rooms from a phone (see the README's *Make It Yours from the Keeper's Desk*). Reach for these prompts when you want to change the code itself: a new module, a new screen, your own floorplan.
+
 Open **Claude Code**, **OpenAI Codex**, **Cursor**, or **Antigravity** inside this repository (your AI agent will automatically load [`AGENTS.md`](AGENTS.md) / [`CLAUDE.md`](CLAUDE.md)), then copy and paste any of the six prompts below.
 
 ---
