@@ -2409,6 +2409,48 @@ export type SetupSettings = {
   started_at: string;
 };
 
+/** The Keeper's Desk · Setup M3: adding a person in one go (server/family/onboard.ts). */
+export type OnboardOptions = {
+  decks: { id: string; name: string }[];
+  speakers: { id: string; name: string }[];
+  coin_name: string;
+  suggested_password: string;
+};
+export type OnboardDraft = {
+  name: string;
+  username: string;
+  glyph: string;
+  role: 'admin' | 'member' | 'guest';
+  birthday?: string | null;
+  pronoun?: 'her' | 'him';
+  called?: string | null;
+  sort?: number;
+  generate_password?: boolean;
+  secret?: string;
+  pin?: string | null;
+  earns_koin?: boolean;
+  decks?: string[];
+  home_speaker?: string | null;
+  grants?: string[];
+};
+export type PersonHistory = { history: string[]; deletable: boolean; reason: string | null; archived: boolean };
+export type FreshStartStatus = { pending: boolean; requested_at: string | null; failed: boolean; can_restart: boolean };
+export type FreshMemberDraft = {
+  name: string;
+  username: string;
+  role: 'admin' | 'member';
+  glyph: string;
+  birthday?: string | null;
+  pin?: string | null;
+  earns_koin?: boolean;
+};
+export type FreshStartAnswer = {
+  pending: true;
+  requested_at: string;
+  restarting: boolean;
+  passwords: { name: string; username: string; password: string }[];
+};
+
 export type AdminIlluminator = {
   image_daily_cap: number;
   usage: {
@@ -4032,6 +4074,22 @@ export const api = {
       method: 'POST',
     }),
   adminScopes: () => call<ScopeOption[]>('/api/admin/scopes'),
+  adminOnboardOptions: () => call<OnboardOptions>('/api/admin/people/onboard/options'),
+  adminOnboard: (draft: OnboardDraft) =>
+    call<{ person: AdminPerson; password: string | null }>('/api/admin/people/onboard', {
+      method: 'POST',
+      body: JSON.stringify(draft),
+    }),
+  adminPersonHistory: (id: string) => call<PersonHistory>(`/api/admin/people/${encodeURIComponent(id)}/history`),
+  adminDeletePerson: (id: string) =>
+    call<{ ok: true }>(`/api/admin/people/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  adminFreshStart: () => call<FreshStartStatus>('/api/admin/fresh-start'),
+  adminRequestFreshStart: (members: FreshMemberDraft[], confirm: string, demo: 'on' | 'off') =>
+    call<FreshStartAnswer>('/api/admin/fresh-start', {
+      method: 'POST',
+      body: JSON.stringify({ members, confirm, demo }),
+    }),
+  adminCancelFreshStart: () => call<{ ok: true }>('/api/admin/fresh-start', { method: 'DELETE' }),
   adminSettings: () => call<SetupSettings>('/api/admin/settings'),
   adminSaveSettings: (values: Record<string, string>) =>
     call<SetupSettings>('/api/admin/settings', {

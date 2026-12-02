@@ -3,10 +3,31 @@
 // reads its configuration at import time, or when its lane starts, sees what
 // the Keeper saved. Everything else is imported afterwards, on purpose.
 import { defaultDbPath } from './db.ts';
+import { pendingFreshStart, readCarried, runFreshStart } from './family/fresh-boot.ts';
 import { preloadLine, preloadSettings } from './settings/boot.ts';
 
-const settingsLine = preloadLine(preloadSettings(defaultDbPath()));
+const DB_PATH = defaultDbPath();
+
+// A Keeper's "start fresh" (Setup, M3) is read before the old database closes for good.
+let fresh: ReturnType<typeof pendingFreshStart> = null;
+try {
+  fresh = pendingFreshStart(DB_PATH);
+} catch (error) {
+  console.error(`Start fresh · ignored an unreadable request: ${(error as Error).message}`);
+}
+const carried = fresh ? readCarried(DB_PATH, fresh) : null;
+
+const settingsLine = preloadLine(preloadSettings(DB_PATH));
 if (settingsLine) console.log(settingsLine);
+
+if (fresh && carried) {
+  try {
+    const backup = await runFreshStart(DB_PATH, fresh, carried);
+    console.log(`Start fresh · the house was reseeded from the Keeper's Desk; the old database is kept at ${backup ?? '(none)'}`);
+  } catch (error) {
+    console.error(`Start fresh · FAILED, nothing more will be tried: ${(error as Error).message}`);
+  }
+}
 
 const { createApp } = await import('./app.ts');
 const { installShutdownGuard } = await import('./lib/shutdown.ts');
