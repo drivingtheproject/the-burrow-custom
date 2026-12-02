@@ -2365,6 +2365,50 @@ export type AdminOverview = Progress & {
   last_review: string | null;
 };
 
+/** The Keeper's Desk · Setup: one setting as `GET /api/admin/settings` answers it (server/admin-settings.ts). */
+export type SetupSettingKind =
+  | 'text' | 'url' | 'secret' | 'choice' | 'whole' | 'entity' | 'timezone' | 'nets' | 'speakers' | 'username';
+export type SetupSettingSource = 'desk' | 'env' | 'default';
+export type SetupSetting = {
+  key: string;
+  group: string;
+  label: string;
+  help: string;
+  kind: SetupSettingKind;
+  secret: boolean;
+  applies: 'live' | 'restart';
+  env_only: boolean;
+  choices?: readonly { value: string; label: string }[];
+  domains?: readonly string[];
+  min?: number;
+  max?: number;
+  placeholder?: string;
+  source: SetupSettingSource;
+  value: string | null;
+  desk: null | {
+    value?: string;
+    hint?: string;
+    blank?: true;
+    unreadable?: true;
+    updated_at: string;
+    updated_by: string;
+  };
+  env: null | { value?: string; hint?: string; blank?: true };
+  fallback: string | null;
+  restart_pending: boolean;
+};
+export type SetupGroup = { id: string; label: string; note: string };
+export type SetupSettings = {
+  groups: SetupGroup[];
+  settings: SetupSetting[];
+  restart_pending: string[];
+  key_file: string | null;
+  your_address: string;
+  inside_wall_nets: boolean;
+  can_restart: boolean;
+  started_at: string;
+};
+
 export type AdminIlluminator = {
   image_daily_cap: number;
   usage: {
@@ -3988,6 +4032,20 @@ export const api = {
       method: 'POST',
     }),
   adminScopes: () => call<ScopeOption[]>('/api/admin/scopes'),
+  adminSettings: () => call<SetupSettings>('/api/admin/settings'),
+  adminSaveSettings: (values: Record<string, string>) =>
+    call<SetupSettings>('/api/admin/settings', {
+      method: 'PATCH',
+      body: JSON.stringify({ values }),
+    }),
+  adminResetSetting: (key: string) =>
+    call<SetupSettings>(`/api/admin/settings/${encodeURIComponent(key)}/reset`, {
+      method: 'POST',
+    }),
+  adminRestart: () =>
+    call<{ ok: true; restarting: true; started_at: string }>('/api/admin/restart', {
+      method: 'POST',
+    }),
   adminIlluminator: () => call<AdminIlluminator>('/api/admin/illuminator'),
   adminSetIlluminatorCap: (image_daily_cap: number) =>
     call<AdminIlluminator>('/api/admin/illuminator', {

@@ -5,6 +5,8 @@
  *   PATCH /api/admin/settings              { values: { KEY: "value", … } } — all or nothing
  *   POST /api/admin/settings/:key/reset    forget the desk's value; the environment applies again
  *
+ *   POST /api/admin/restart               leave, so the supervisor starts a fresh process (M2)
+ *
  * `app.ts` has already passed the one grown-up gate. Secrets are write-only:
  * no answer, audit row or export ever carries one; the page sees whether it is
  * set, where from, and its last four characters when it is long enough.
@@ -14,11 +16,13 @@ import type { Actor } from './auth.ts';
 import { actorRef } from './actor.ts';
 import { audit } from './audit.ts';
 import { resetSharedHomeAssistant } from './ha.ts';
-import { badRequest, matchPath, notFound } from './lib/http.ts';
+import { badRequest, conflict, matchPath, notFound } from './lib/http.ts';
+import { inNets } from './lib/nets.ts';
 import { now } from './lib/ids.ts';
 import { houseTimeZone } from './modules/calendar/time.ts';
 import { readFamilyConfig } from './seed.ts';
 import { settingsKeyPath } from './settings/crypto.ts';
+import { isSupervised, scheduleRestart } from './settings/restart.ts';
 import { applyOverlay, effectiveValue, environmentSetting, restartPending } from './settings/overlay.ts';
 import {
   isSecret,
@@ -79,7 +83,16 @@ export type SettingsView = {
   restart_pending: string[];
   /** Where secrets are sealed, so the page can say what to back up. */
   key_file: string | null;
+  /** The address this request came from, and whether the wall-writes list admits it. */
+  your_address: string;
+  inside_wall_nets: boolean;
+  /** Whether "Restart now" can work here (Docker, or BURROW_SUPERVISED=1). */
+  can_restart: boolean;
+  /** When this server process started; a new value means a restart finished. */
+  started_at: string;
 };
+
+const STARTED_AT = new Date().toISOString();
 
 /** Words for the defaults the code computes rather than hard-codes. */
 function fallbackFor(def: SettingDef): string | null {
@@ -113,7 +126,7 @@ function deskView(row: StoredValue | undefined): SettingView['desk'] {
   return row.value === '' ? { ...base, value: '', blank: true } : { ...base, value: row.value! };
 }
 
-export function settingsView(db: DB): SettingsView {
+export function settingsView(db: DB, ip = '127.0.0.1'): SettingsView {
   const stored = readStored(db);
   const settings = SETTINGS.map<SettingView>((def) => {
     const row = stored.get(def.key);
@@ -148,6 +161,10 @@ export function settingsView(db: DB): SettingsView {
     settings,
     restart_pending: settings.filter((setting) => setting.restart_pending).map((setting) => setting.key),
     key_file: settingsKeyPath(db.filename),
+    your_address: ip,
+    inside_wall_nets: inNets(ip, process.env.BURROW_WALL_NETS),
+    can_restart: isSupervised(),
+    started_at: STARTED_AT,
   };
 }
 
@@ -182,9 +199,19 @@ export async function handleSettings(
   req: Request,
   sub: string,
   body: BodyReader,
+  ip = '127.0.0.1',
 ): Promise<unknown> {
   if (sub === '/settings' && req.method === 'GET') {
-    return settingsView(db);
+    return settingsView(db, ip);
+  }
+
+  if (sub === '/restart' && req.method === 'POST') {
+    if (!isSupervised()) {
+      throw conflict('nothing here would start The Burrow again; restart it where it runs (docker compose restart, systemctl restart burrow)');
+    }
+    audit(db, actor, 'admin.restart', null, {});
+    scheduleRestart();
+    return { ok: true, restarting: true, started_at: STARTED_AT };
   }
 
   if (sub === '/settings' && req.method === 'PATCH') {
@@ -220,7 +247,7 @@ export async function handleSettings(
       }
     })();
     applyStoredSettings(db);
-    return settingsView(db);
+    return settingsView(db, ip);
   }
 
   const resetRoute = matchPath('/settings/:key/reset', sub);
@@ -240,7 +267,7 @@ export async function handleSettings(
     })();
     if (!removed) throw notFound(`the desk has no value of its own for ${def.label}`);
     applyStoredSettings(db);
-    return settingsView(db);
+    return settingsView(db, ip);
   }
 
   throw notFound('no such admin route');

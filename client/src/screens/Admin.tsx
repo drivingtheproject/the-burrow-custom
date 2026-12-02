@@ -32,8 +32,9 @@ import { GuidedSettings } from '../GuidedSettings.tsx';
 import { KeeperMapArea } from './KeeperMap.tsx';
 import { TasksKeeperArea } from './TasksKeeper.tsx';
 import { MusicKeeperArea } from './Music.tsx';
+import { SetupArea } from './Setup.tsx';
 
-type AdminView = 'people' | 'memory' | 'map' | 'tasks' | 'stats' | 'history' | 'keys' | 'music';
+type AdminView = 'setup' | 'people' | 'memory' | 'map' | 'tasks' | 'stats' | 'history' | 'keys' | 'music';
 type PersonForm = {
   name: string;
   username: string;
@@ -56,6 +57,7 @@ type PendingBulk = { action: AdminBulkAction; deck?: string };
 export type GuestModuleOption = { id: string; label: string };
 
 const AREAS: { id: AdminView; label: string; note: string }[] = [
+  { id: 'setup', label: 'Setup', note: 'house & connections' },
   { id: 'people', label: 'People & secrets', note: 'who lives here' },
   { id: 'memory', label: 'The Remembrall', note: 'schedules & shelves' },
   { id: 'map', label: 'The Map', note: 'rooms & live marks' },
@@ -367,6 +369,7 @@ export function Admin({ remembrall }: { remembrall?: Person['remembrall'] } = {}
       </nav>
 
       <div className="ad-work">
+        <div hidden={view !== 'setup'}><SetupArea /></div>
         <div hidden={view !== 'people'}><PeopleArea /></div>
         <div hidden={view !== 'memory'}>{remembrall === 'decks' ? <RemembrallMoved /> : <RemembrallArea />}</div>
         <div hidden={view !== 'map'}><KeeperMapArea /></div>

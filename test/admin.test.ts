@@ -182,6 +182,7 @@ describe("the Keeper's Desk is human-only, even to the widest token", () => {
     ['GET', '/api/admin/settings'],
     ['PATCH', '/api/admin/settings'],
     ['POST', '/api/admin/settings/placeholder/reset'],
+    ['POST', '/api/admin/restart'],
     ['GET', '/api/audit'],
   ];
 
@@ -964,6 +965,7 @@ describe("the Keeper's Desk — sessions, audit, and agent keys", () => {
       { method: 'GET', path: '/settings' },
       { method: 'PATCH', path: '/settings', body: { values: { BURROW_HOUSE_NAME: 'Nope' } } },
       { method: 'POST', path: '/settings/BURROW_HOUSE_NAME/reset' },
+      { method: 'POST', path: '/restart' },
     ];
     expect(routes.length).toBeGreaterThan(0);
     for (const cookie of [nora, nana]) {
