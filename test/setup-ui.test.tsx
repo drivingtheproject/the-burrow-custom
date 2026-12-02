@@ -10,7 +10,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { SetupSetting, SetupSettings } from '../client/src/api.ts';
 import {
   changedValues,
+  defaultBurrowAddress,
+  entitySuggestions,
   GroupEditor,
+  HomeAssistantPanel,
+  SpeakerChooser,
+  speakerMap,
+  speakerValue,
   groupNote,
   groupStatus,
   RestartBanner,
@@ -225,5 +231,76 @@ describe('the page pieces', () => {
   test('/admin#setup opens the Setup area; the desk still opens on people by default', () => {
     expect(adminViewFromHash('#setup')).toBe('setup');
     expect(adminViewFromHash('')).toBe('people');
+  });
+});
+
+describe('the Home Assistant page (M4)', () => {
+  const probe = {
+    ok: true as const,
+    version: '2026.11.3',
+    location: 'Home',
+    time_zone: 'Europe/Berlin',
+    total: 5,
+    counts: { light: 2, media_player: 2, weather: 1 },
+    weather: [{ id: 'weather.home', name: 'Home' }],
+    scripts: [{ id: 'script.zone_mode', name: 'Zone Mode' }],
+    speakers: [{ id: 'media_player.kitchen', name: 'Kitchen Sonos' }, { id: 'media_player.kids', name: 'Kids Room' }],
+    tested_at: '2026-12-02T10:00:00.000Z',
+  };
+
+  test('the speaker list reads every shape the server accepts and saves one', () => {
+    expect(speakerMap('')).toEqual({});
+    expect(speakerMap('{"media_player.kitchen":"Kitchen"}')).toEqual({ 'media_player.kitchen': 'Kitchen' });
+    expect(speakerMap('media_player.kitchen=Kitchen, media_player.kids')).toEqual({ 'media_player.kitchen': 'Kitchen', 'media_player.kids': '' });
+    expect(speakerMap('{broken')).toEqual({});
+    expect(speakerValue({})).toBe('');
+    expect(speakerValue({ 'media_player.kitchen': 'Kitchen' })).toBe('{"media_player.kitchen":"Kitchen"}');
+  });
+
+  test('entity fields are offered only what a test found, of their own domain', () => {
+    const weather = setting('BURROW_WEATHER_ENTITY', 'home-assistant', { kind: 'entity', domains: ['weather'] });
+    const script = setting('BURROW_ZONE_MODE_SCRIPT', 'home-assistant', { kind: 'entity', domains: ['script'] });
+    expect(entitySuggestions(weather, probe)).toEqual(probe.weather);
+    expect(entitySuggestions(script, probe)).toEqual(probe.scripts);
+    expect(entitySuggestions(weather, null)).toEqual([]);
+    expect(entitySuggestions(weather, { ok: false, reason: 'x', tested_at: '' })).toEqual([]);
+    expect(entitySuggestions(setting('BURROW_HASS_URL', 'home-assistant', { kind: 'url' }), probe)).toEqual([]);
+  });
+
+  test('the address Home Assistant should call is this page, unless it is only this computer', () => {
+    expect(defaultBurrowAddress('http://192.168.1.20:7780')).toBe('http://192.168.1.20:7780');
+    expect(defaultBurrowAddress('http://burrow.lan:7780')).toBe('http://burrow.lan:7780');
+    expect(defaultBurrowAddress('http://localhost:7780')).toBe('');
+    expect(defaultBurrowAddress('http://127.0.0.1:7780')).toBe('');
+  });
+
+  test('a test result is said in words, connected or not', () => {
+    const ok = renderToStaticMarkup(createElement(HomeAssistantPanel, { probe, probing: false, onTest: () => {} }));
+    expect(ok).toContain('✓ Connected · Home Assistant 2026.11.3 · Home');
+    expect(ok).toContain('5 entities: 2 lights, 2 media players, 1 weather.');
+    expect(ok).toContain('href="/admin#map"');
+    const refused = renderToStaticMarkup(createElement(HomeAssistantPanel, {
+      probe: { ok: false, reason: 'Home Assistant refused the token', status: 401, tested_at: '' }, probing: false, onTest: () => {},
+    }));
+    expect(refused).toContain('! Not connected');
+    expect(refused).toContain('Home Assistant refused the token');
+    const fresh = renderToStaticMarkup(createElement(HomeAssistantPanel, { probe: null, probing: true, onTest: () => {} }));
+    expect(fresh).toContain('Testing…');
+  });
+
+  test('the speaker chooser ticks the chosen ones, keeps speakers Home Assistant no longer lists, and counts', () => {
+    const html = renderToStaticMarkup(createElement(SpeakerChooser, {
+      setting: setting('BURROW_MUSIC_SPEAKERS', 'home-assistant', { kind: 'speakers', label: 'Speakers' }),
+      value: '{"media_player.kitchen":"Kitchen","media_player.old_one":"Old Room"}',
+      options: probe.speakers,
+      onType: () => {},
+      onReset: () => {},
+      busy: false,
+    }));
+    expect(html).toContain('Kitchen Sonos');
+    expect(html).toContain('Old Room');
+    expect(html).toContain('value="Kitchen"');
+    expect(html).toContain('2 chosen.');
+    expect((html.match(/checked=""/g) ?? []).length).toBe(2);
   });
 });

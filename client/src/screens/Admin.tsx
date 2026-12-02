@@ -335,6 +335,13 @@ export function Admin({ remembrall }: { remembrall?: Person['remembrall'] } = {}
   );
   const areasRef = useRef<HTMLElement>(null);
 
+  // A link to another area (Setup's "Bring devices onto the Map →" is /admin#map) switches to it.
+  useEffect(() => {
+    const follow = () => setView(adminViewFromHash(window.location.hash));
+    window.addEventListener('hashchange', follow);
+    return () => window.removeEventListener('hashchange', follow);
+  }, []);
+
   useEffect(() => {
     const strip = areasRef.current;
     const tile = strip?.querySelector<HTMLElement>('[aria-pressed="true"]');

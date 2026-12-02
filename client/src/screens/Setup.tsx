@@ -7,7 +7,16 @@
  * is typed, and where its value comes from. This file only lays them out.
  */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { api, isRefusal, type SetupGroup, type SetupSetting, type SetupSettings } from '../api.ts';
+import {
+  api,
+  isRefusal,
+  type HAEntityOption,
+  type HAProbe,
+  type SetupGroup,
+  type SetupSetting,
+  type SetupSettings,
+  type VoiceSetupAnswer,
+} from '../api.ts';
 import { kept } from '../kept.ts';
 import '../setup.css';
 
@@ -132,6 +141,48 @@ export function sourceWords(setting: SetupSetting): string {
   if (setting.source === 'env') return 'From .env';
   return 'Default';
 }
+
+/** The speaker list as the Music card reads it: entity → room name. Any of the shapes the server accepts. */
+export function speakerMap(value: string): Record<string, string> {
+  const text = value.trim();
+  if (!text) return {};
+  if (text.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(text) as unknown;
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return Object.fromEntries(Object.entries(parsed).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
+      }
+    } catch {
+      return {};
+    }
+    return {};
+  }
+  const out: Record<string, string> = {};
+  for (const part of text.split(',')) {
+    const [id, label] = part.split('=').map((piece) => piece.trim());
+    if (id) out[id] = label ?? '';
+  }
+  return out;
+}
+
+/** The value to save for a chosen set of speakers; blank when none is chosen. */
+export function speakerValue(map: Readonly<Record<string, string>>): string {
+  const entries = Object.entries(map);
+  return entries.length ? JSON.stringify(Object.fromEntries(entries)) : '';
+}
+
+/** The Home Assistant entities a field may be filled from, after a test found them. */
+export function entitySuggestions(setting: SetupSetting, probe: HAProbe | null): HAEntityOption[] {
+  if (!probe?.ok || setting.kind !== 'entity') return [];
+  const domains = setting.domains ?? [];
+  return [
+    ...(domains.includes('weather') ? probe.weather : []),
+    ...(domains.includes('script') ? probe.scripts : []),
+  ];
+}
+
+/** The fields that make the Home Assistant connection itself, shown above the test. */
+export const HA_CONNECTION_KINDS = new Set(['url', 'secret']);
 
 const TIMEZONES: readonly string[] = (() => {
   try {
@@ -379,6 +430,7 @@ export function TextField({
   onReset,
   busy,
   data,
+  suggestions = [],
 }: {
   setting: SetupSetting;
   value: string;
@@ -386,10 +438,11 @@ export function TextField({
   onReset: (key: string) => void;
   busy: boolean;
   data: SetupSettings;
+  suggestions?: readonly HAEntityOption[];
 }) {
   const start = startingValue(setting);
   const clearingEnv = value.trim() === '' && start.trim() !== '' && setting.env && !setting.env.blank;
-  const listId = setting.kind === 'timezone' ? `setup-tz-${setting.key}` : undefined;
+  const listId = setting.kind === 'timezone' ? `setup-tz-${setting.key}` : suggestions.length ? `setup-pick-${setting.key}` : undefined;
   let extra: ReactNode = null;
   if (setting.kind === 'nets') {
     extra = (
@@ -415,14 +468,238 @@ export function TextField({
           onType(typed);
         }}
       />
-      {listId ? (
+      {listId && setting.kind === 'timezone' ? (
         <datalist id={listId}>
           {TIMEZONES.map((zone) => <option key={zone} value={zone} />)}
         </datalist>
       ) : null}
-      <Help setting={setting} extra={extra} />
+      {listId && suggestions.length ? (
+        <datalist id={listId}>
+          {suggestions.map((option) => <option key={option.id} value={option.id} label={option.name} />)}
+        </datalist>
+      ) : null}
+      <Help
+        setting={setting}
+        extra={suggestions.length ? <>{extra} <span>{suggestions.length} found in Home Assistant: tap the field to choose.</span></> : extra}
+      />
       <ResetLink setting={setting} onReset={onReset} busy={busy} />
     </label>
+  );
+}
+
+export function SpeakerChooser({
+  setting,
+  value,
+  options,
+  onType,
+  onReset,
+  busy,
+}: {
+  setting: SetupSetting;
+  value: string;
+  options: readonly HAEntityOption[];
+  onType: (value: string) => void;
+  onReset: (key: string) => void;
+  busy: boolean;
+}) {
+  const chosen = speakerMap(value);
+  const known = new Set(options.map((option) => option.id));
+  const extra = Object.keys(chosen).filter((id) => !known.has(id)).map((id) => ({ id, name: chosen[id] || id }));
+  function set(id: string, label: string | null) {
+    const next = { ...chosen };
+    if (label === null) delete next[id];
+    else next[id] = label;
+    onType(speakerValue(next));
+  }
+  return (
+    <div className="ad-field ad-field-wide setup-field">
+      <FieldHead setting={setting} />
+      <div className="setup-speakers">
+        {[...options, ...extra].map((option) => {
+          const on = Object.hasOwn(chosen, option.id);
+          return (
+            <div key={option.id} className="setup-speaker" data-on={on ? 'true' : 'false'}>
+              <label className="setup-inline-check">
+                <input
+                  type="checkbox"
+                  checked={on}
+                  disabled={busy}
+                  onChange={(event) => {
+                    const checked = event.currentTarget.checked;
+                    set(option.id, checked ? option.name : null);
+                  }}
+                />
+                <span>{option.name} <small>{option.id}</small></span>
+              </label>
+              {on ? (
+                <input
+                  aria-label={`Room name for ${option.id}`}
+                  value={chosen[option.id] ?? ''}
+                  maxLength={40}
+                  placeholder="Room name on the Music card"
+                  onChange={(event) => {
+                    const label = event.currentTarget.value;
+                    set(option.id, label);
+                  }}
+                />
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+      <Help setting={setting} extra={` ${Object.keys(chosen).length} chosen.`} />
+      <ResetLink setting={setting} onReset={onReset} busy={busy} />
+    </div>
+  );
+}
+
+export function HomeAssistantPanel({
+  probe,
+  probing,
+  onTest,
+}: {
+  probe: HAProbe | null;
+  probing: boolean;
+  onTest: () => void;
+}) {
+  const counts = probe?.ok
+    ? Object.entries(probe.counts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([domain, count]) => `${count} ${domain.replaceAll('_', ' ')}${count === 1 ? '' : 's'}`)
+      .join(', ')
+    : '';
+  return (
+    <div className="setup-ha">
+      {probe ? (
+        <div className="setup-test" data-tone={probe.ok ? 'ok' : 'warn'} role="status">
+          <strong>
+            {probe.ok
+              ? `✓ Connected · Home Assistant ${probe.version ?? ''}${probe.location ? ` · ${probe.location}` : ''}`
+              : `! Not connected`}
+          </strong>
+          <span>{probe.ok ? `${probe.total} entities: ${counts}.` : probe.reason}</span>
+        </div>
+      ) : (
+        <p className="setup-quiet">Test the connection to fill the pickers below from your Home Assistant.</p>
+      )}
+      <div className="ad-actions">
+        <button className="ad-button" type="button" disabled={probing} onClick={onTest}>
+          {probing ? 'Testing…' : 'Test connection'}
+        </button>
+        <a className="ad-button setup-linkbutton" href="/admin#map">Bring devices onto the Map →</a>
+      </div>
+    </div>
+  );
+}
+
+function download(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/yaml' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1_000);
+}
+
+/** The address Home Assistant should call: this page's, unless it is only this computer's. */
+export function defaultBurrowAddress(origin: string): string {
+  try {
+    const url = new URL(origin);
+    return url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '::1' ? '' : url.origin;
+  } catch {
+    return '';
+  }
+}
+
+export function VoicePanel({ data, onData }: { data: SetupSettings; onData: (data: SetupSettings) => void }) {
+  const [address, setAddress] = useState(() => defaultBurrowAddress(typeof window === 'undefined' ? '' : window.location.origin));
+  const [speaker, setSpeaker] = useState('');
+  const [tv, setTv] = useState('');
+  const [zone, setZone] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [answer, setAnswer] = useState<VoiceSetupAnswer | null>(null);
+  const nets = find(data.settings, 'BURROW_WALL_NETS')?.value ?? '127.0.0.1, ::1';
+  const ready = isSet(find(data.settings, 'BURROW_PAT_TOKEN_ID'));
+
+  async function setUp() {
+    if (busy) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const made = await api.adminSetupVoice({
+        burrow_url: address,
+        ...(speaker.trim() ? { speaker: speaker.trim() } : {}),
+        ...(tv.trim() ? { tv: tv.trim() } : {}),
+        zone_mode: zone,
+      });
+      setAnswer(made);
+      onData(await api.adminSettings());
+    } catch (error) {
+      setNotice(message(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (answer) {
+    return (
+      <div className="setup-voice">
+        <p className="setup-eyebrow">Voice is set up</p>
+        <p>
+          Pat answers as <b>{answer.pat.username}</b>{answer.zone ? <>, and voice Zone Mode acts for <b>{answer.zone.acts_for}</b></> : null}.
+          Add these two files to Home Assistant. The tokens are shown this once.
+        </p>
+        <div className="ad-field ad-field-wide">
+          <span>1 · Home Assistant package (configuration)</span>
+          <pre className="setup-code">{answer.package_yaml}</pre>
+          <div className="ad-actions"><button className="ad-button" type="button" onClick={() => download('burrow-voice.yaml', answer.package_yaml)}>Download burrow-voice.yaml</button></div>
+        </div>
+        <div className="ad-field ad-field-wide">
+          <span>2 · Lines for secrets.yaml · shown this once</span>
+          <pre className="setup-code">{answer.secrets_yaml}</pre>
+          <div className="ad-actions"><button className="ad-button" type="button" onClick={() => download('burrow-secrets.yaml', answer.secrets_yaml)}>Download the secrets lines</button></div>
+        </div>
+        <p className="setup-quiet">Home Assistant's own address must be in Network → Wall writes allowed from (now: {nets}).</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="setup-voice">
+      <p className="setup-eyebrow">{ready ? 'Set up voice again' : 'Set up voice in one go'}</p>
+      <p>
+        Makes Pat's house account and token{zone ? ', a token for starting Zone Mode by voice (acting for you)' : ''}, saves Pat's settings here,
+        and gives you a ready Home Assistant package.{ready ? ' Doing it again revokes the old tokens.' : ''}
+      </p>
+      <div className="ad-fields setup-fields">
+        <label className="ad-field">
+          <span>Where Home Assistant finds The Burrow</span>
+          <input value={address} placeholder="http://192.168.1.20:7780" autoCapitalize="none" onChange={(event) => { const value = event.currentTarget.value; setAddress(value); }} />
+          <small>The address and port on your home network, not localhost.</small>
+        </label>
+        <label className="ad-field">
+          <span>Announcement speaker</span>
+          <input value={speaker} placeholder="media_player.kitchen" autoCapitalize="none" onChange={(event) => { const value = event.currentTarget.value; setSpeaker(value); }} />
+          <small>Optional. Where Zone Mode speaks.</small>
+        </label>
+        <label className="ad-field">
+          <span>TV to pause during Zone Mode</span>
+          <input value={tv} placeholder="media_player.living_room_tv" autoCapitalize="none" onChange={(event) => { const value = event.currentTarget.value; setTv(value); }} />
+          <small>Optional.</small>
+        </label>
+      </div>
+      <label className="setup-inline-check">
+        <input type="checkbox" checked={zone} onChange={(event) => { const on = event.currentTarget.checked; setZone(on); }} /> Let voice start Zone Mode (the token acts for you)
+      </label>
+      {notice ? <p className="ad-notice" role="status">{notice}</p> : null}
+      <div className="ad-actions">
+        <button className="ad-button" type="button" disabled={busy || !address.trim()} onClick={() => void setUp()}>
+          {busy ? 'Setting up…' : ready ? 'Set up voice again' : 'Set up voice'}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -452,12 +729,30 @@ export function GroupEditor({
   const [replacing, setReplacing] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [probe, setProbe] = useState<HAProbe | null>(null);
+  const [probing, setProbing] = useState(false);
+  const isHA = group.id === 'home-assistant';
 
-  // A different group starts with nothing typed.
+  async function test(typed: Record<string, string>) {
+    setProbing(true);
+    try {
+      const url = typed.BURROW_HASS_URL;
+      const token = typed.BURROW_HASS_TOKEN;
+      setProbe(await api.adminProbeHomeAssistant({ ...(url ? { url } : {}), ...(token ? { token } : {}) }));
+    } catch (error) {
+      setProbe({ ok: false, reason: message(error), tested_at: new Date().toISOString() });
+    } finally {
+      setProbing(false);
+    }
+  }
+
+  // A different group starts with nothing typed. Home Assistant, already set, tests itself on opening.
   useEffect(() => {
     setEdits({});
     setReplacing(new Set());
     setNotice(null);
+    setProbe(null);
+    if (isHA && isSet(find(settings, 'BURROW_HASS_URL')) && isSet(find(settings, 'BURROW_HASS_TOKEN'))) void test({});
   }, [group.id]);
 
   const changes = changedValues(settings, edits);
@@ -479,6 +774,7 @@ export function GroupEditor({
       setReplacing(new Set());
       const later = Object.keys(changes).some((key) => find(answer.settings, key)?.applies === 'restart');
       setNotice(later ? 'Saved. Some of this applies after a restart.' : 'Saved. It applies now.');
+      if (isHA && ('BURROW_HASS_URL' in changes || 'BURROW_HASS_TOKEN' in changes)) void test({});
     } catch (error) {
       setNotice(message(error));
     } finally {
@@ -524,29 +820,15 @@ export function GroupEditor({
         </div>
         <StatusChip status={status} />
       </div>
-      <div className="ad-fields setup-fields">
-        {writable.map((setting) => {
-          const value = edits[setting.key] ?? startingValue(setting);
-          if (setting.secret) {
-            return (
-              <SecretField
-                key={setting.key}
-                setting={setting}
-                value={edits[setting.key] ?? ''}
-                replacing={replacing.has(setting.key)}
-                onType={(typed) => type(setting.key, typed)}
-                onReplace={() => setReplacing((current) => new Set(current).add(setting.key))}
-                onReset={reset}
-                busy={busy}
-              />
-            );
-          }
-          if (setting.kind === 'choice') {
-            return <ChoiceField key={setting.key} setting={setting} value={value} onType={(typed) => type(setting.key, typed)} onReset={reset} busy={busy} />;
-          }
-          return <TextField key={setting.key} setting={setting} value={value} onType={(typed) => type(setting.key, typed)} onReset={reset} busy={busy} data={data} />;
-        })}
-      </div>
+      {renderFields(isHA ? writable.filter((setting) => HA_CONNECTION_KINDS.has(setting.kind)) : writable)}
+      {isHA ? (
+        <>
+          <HomeAssistantPanel probe={probe} probing={probing} onTest={() => void test(changes)} />
+          <p className="setup-eyebrow">What The Burrow uses</p>
+          {renderFields(writable.filter((setting) => !HA_CONNECTION_KINDS.has(setting.kind)))}
+        </>
+      ) : null}
+      {group.id === 'voice' ? <VoicePanel data={data} onData={onData} /> : null}
       {fixed.length ? (
         <details className="setup-fixed">
           <summary>Set in the environment only ({fixed.length})</summary>
@@ -568,6 +850,48 @@ export function GroupEditor({
       </div>
     </form>
   );
+
+  function renderFields(list: SetupSetting[]) {
+    return (
+      <div className="ad-fields setup-fields">
+        {list.map((setting) => {
+          const value = edits[setting.key] ?? startingValue(setting);
+          if (setting.secret) {
+            return (
+              <SecretField
+                key={setting.key}
+                setting={setting}
+                value={edits[setting.key] ?? ''}
+                replacing={replacing.has(setting.key)}
+                onType={(typed) => type(setting.key, typed)}
+                onReplace={() => setReplacing((current) => new Set(current).add(setting.key))}
+                onReset={reset}
+                busy={busy}
+              />
+            );
+          }
+          if (setting.kind === 'choice') {
+            return <ChoiceField key={setting.key} setting={setting} value={value} onType={(typed) => type(setting.key, typed)} onReset={reset} busy={busy} />;
+          }
+          if (setting.kind === 'speakers' && probe?.ok && probe.speakers.length) {
+            return <SpeakerChooser key={setting.key} setting={setting} value={value} options={probe.speakers} onType={(typed) => type(setting.key, typed)} onReset={reset} busy={busy} />;
+          }
+          return (
+            <TextField
+              key={setting.key}
+              setting={setting}
+              value={value}
+              onType={(typed) => type(setting.key, typed)}
+              onReset={reset}
+              busy={busy}
+              data={data}
+              suggestions={entitySuggestions(setting, probe)}
+            />
+          );
+        })}
+      </div>
+    );
+  }
 }
 
 // ── the area ─────────────────────────────────────────────────────────────────
