@@ -27,6 +27,14 @@ The one load-bearing idea across the entire database is: **shared household cont
 - **In-Memory Demo Providers**: when `.env` credentials for Google Calendar, Immich, Home Assistant, or Music Assistant are unset, each module falls back independently to an in-memory demo provider so `/panel` and `/` work out of the box in 30 seconds.
 - **Hard Rule for Demo Providers**: demo providers must **never** write fake events, photos, or smart-home states into durable SQLite tables. They compute and serve demo responses in memory only, so setting a live `.env` key switches that single integration to live data cleanly.
 
+### Settings the Keeper's Desk Can Change (`server/settings/registry.ts`)
+
+- **One registry, by environment name**: every configuration value the Keeper's Desk can show (house names, timezone, Home Assistant, Immich, Music Assistant, Google Calendar, AI keys, Pat, wall networks) is declared once in `server/settings/registry.ts` under its `BURROW_*` name. Integrations keep reading `process.env` as before; `server/settings/overlay.ts` lays the desk's values over `process.env` at boot (`server/settings/boot.ts`, before the app is imported) and after every save.
+- **Precedence**: a value saved at the desk wins, then the environment (`.env`, Docker, systemd), then the code's default. Saving a blank value deliberately covers an environment value (turns an integration off); `POST /api/admin/settings/:key/reset` gives the environment back. Boot-level keys (`envOnly`: host, port, DB path, trust-proxy, allowed hosts) are shown read-only and never written.
+- **Adding a new environment variable**: add a `SettingDef` to `SETTINGS` (group, kind, `applies: 'live' | 'restart'`); read it from `process.env` at the moment you need it, not at import time, so `live` settings really are live. `test/settings.test.ts` fails if a registered key is read nowhere in `server/`.
+- **Secrets**: `kind: 'secret'` values are sealed with AES-256-GCM into `settings_secrets` using the key file `settings.key` beside the database (mode 600). They are write-only: no API answer, audit row, log line, or export carries one. Back up `settings.key` with the database, or re-enter the secrets after a restore.
+- **Export**: plain settings travel in the export as `settings.json` (written only when the desk holds a value) and are restored by `server/restore-drill.ts`; `settings_secrets` is listed in `NOT_IN_THE_EXPORT`.
+
 ---
 
 ## 2. The module contract

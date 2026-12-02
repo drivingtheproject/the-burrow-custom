@@ -1,0 +1,247 @@
+/**
+ * The Keeper's Desk · Setup: the settings routes (M1).
+ *
+ *   GET  /api/admin/settings              every setting, its value and where it comes from
+ *   PATCH /api/admin/settings              { values: { KEY: "value", … } } — all or nothing
+ *   POST /api/admin/settings/:key/reset    forget the desk's value; the environment applies again
+ *
+ * `app.ts` has already passed the one grown-up gate. Secrets are write-only:
+ * no answer, audit row or export ever carries one; the page sees whether it is
+ * set, where from, and its last four characters when it is long enough.
+ */
+import type { DB } from './db.ts';
+import type { Actor } from './auth.ts';
+import { actorRef } from './actor.ts';
+import { audit } from './audit.ts';
+import { resetSharedHomeAssistant } from './ha.ts';
+import { badRequest, matchPath, notFound } from './lib/http.ts';
+import { now } from './lib/ids.ts';
+import { houseTimeZone } from './modules/calendar/time.ts';
+import { readFamilyConfig } from './seed.ts';
+import { settingsKeyPath } from './settings/crypto.ts';
+import { applyOverlay, effectiveValue, environmentSetting, restartPending } from './settings/overlay.ts';
+import {
+  isSecret,
+  normalizeSetting,
+  SETTING_BY_KEY,
+  SETTING_GROUPS,
+  SETTINGS,
+  secretHint,
+  type SettingDef,
+  type SettingGroup,
+  type SettingKind,
+} from './settings/registry.ts';
+import { deleteStored, readStored, writeStored, type StoredValue } from './settings/store.ts';
+
+type BodyReader = <T>() => Promise<T>;
+
+export type SettingSource = 'desk' | 'env' | 'default';
+
+export type SettingView = {
+  key: string;
+  group: SettingDef['group'];
+  label: string;
+  help: string;
+  kind: SettingKind;
+  secret: boolean;
+  applies: SettingDef['applies'];
+  env_only: boolean;
+  choices?: SettingDef['choices'];
+  domains?: SettingDef['domains'];
+  min?: number;
+  max?: number;
+  placeholder?: string;
+  /** Where the value the app reads right now comes from. */
+  source: SettingSource;
+  /** That value, for anything that is not a secret; a secret is never answered. */
+  value: string | null;
+  /** The desk's own value, when it has one. */
+  desk: null | {
+    value?: string;
+    hint?: string;
+    blank?: true;
+    /** A secret this server's settings.key cannot open: it must be entered again. */
+    unreadable?: true;
+    updated_at: string;
+    updated_by: string;
+  };
+  /** The environment's value (`.env`, Docker, systemd), whether or not the desk covers it. */
+  env: null | { value?: string; hint?: string; blank?: true };
+  /** What the code falls back to when neither sets it, in words. */
+  fallback: string | null;
+  restart_pending: boolean;
+};
+
+export type SettingsView = {
+  groups: readonly SettingGroup[];
+  settings: SettingView[];
+  /** The `restart` settings changed since the server started, by key. */
+  restart_pending: string[];
+  /** Where secrets are sealed, so the page can say what to back up. */
+  key_file: string | null;
+};
+
+/** Words for the defaults the code computes rather than hard-codes. */
+function fallbackFor(def: SettingDef): string | null {
+  if (def.key === 'BURROW_HOUSE_NAME' || def.key === 'BURROW_DAILY_TITLE' || def.key === 'BURROW_COIN_NAME') {
+    try {
+      const family = readFamilyConfig();
+      const value = def.key === 'BURROW_HOUSE_NAME' ? family.houseName : def.key === 'BURROW_DAILY_TITLE' ? family.dailyTitle : family.coinName;
+      return `${value} (from the family file)`;
+    } catch {
+      return def.placeholder ?? null;
+    }
+  }
+  if (def.key === 'BURROW_TZ' && !effectiveValue(def)) return `${houseTimeZone()} (the server's clock)`;
+  return def.fallback ?? null;
+}
+
+function envView(def: SettingDef): SettingView['env'] {
+  const raw = environmentSetting(def);
+  if (raw === undefined) return null;
+  if (raw.trim() === '') return { blank: true };
+  return isSecret(def) ? { hint: secretHint(raw.trim()) } : { value: raw };
+}
+
+function deskView(row: StoredValue | undefined): SettingView['desk'] {
+  if (!row) return null;
+  const base = { updated_at: row.updated_at, updated_by: row.updated_by };
+  if (row.secret) {
+    if (row.value === null) return { ...base, unreadable: true };
+    return row.value === '' ? { ...base, blank: true } : { ...base, hint: row.hint };
+  }
+  return row.value === '' ? { ...base, value: '', blank: true } : { ...base, value: row.value! };
+}
+
+export function settingsView(db: DB): SettingsView {
+  const stored = readStored(db);
+  const settings = SETTINGS.map<SettingView>((def) => {
+    const row = stored.get(def.key);
+    const usable = row !== undefined && row.value !== null;
+    const env = envView(def);
+    const source: SettingSource = usable ? 'desk' : env && !env.blank ? 'env' : 'default';
+    const current = effectiveValue(def);
+    return {
+      key: def.key,
+      group: def.group,
+      label: def.label,
+      help: def.help,
+      kind: def.kind,
+      secret: isSecret(def),
+      applies: def.applies,
+      env_only: def.envOnly === true,
+      ...(def.choices ? { choices: def.choices } : {}),
+      ...(def.domains ? { domains: def.domains } : {}),
+      ...(def.min !== undefined ? { min: def.min } : {}),
+      ...(def.max !== undefined ? { max: def.max } : {}),
+      ...(def.placeholder ? { placeholder: def.placeholder } : {}),
+      source,
+      value: isSecret(def) ? null : current === undefined || current === '' ? null : current,
+      desk: deskView(row),
+      env,
+      fallback: fallbackFor(def),
+      restart_pending: restartPending(def),
+    };
+  });
+  return {
+    groups: SETTING_GROUPS,
+    settings,
+    restart_pending: settings.filter((setting) => setting.restart_pending).map((setting) => setting.key),
+    key_file: settingsKeyPath(db.filename),
+  };
+}
+
+/** The values to lay over the environment: everything stored that this server can read. */
+function overlayValues(db: DB): Map<string, string> {
+  const values = new Map<string, string>();
+  for (const row of readStored(db).values()) if (row.value !== null) values.set(row.key, row.value);
+  return values;
+}
+
+/**
+ * Bring `process.env` in line with the database and rebuild any connection
+ * whose settings changed, so the change applies without a restart.
+ */
+export function applyStoredSettings(db: DB): SettingDef[] {
+  const changed = applyOverlay(overlayValues(db));
+  const reconnects = new Set(changed.map((def) => def.reconnect).filter((name) => name !== undefined));
+  if (reconnects.has('home-assistant')) resetSharedHomeAssistant();
+  return changed;
+}
+
+function writable(key: string): SettingDef {
+  const def = SETTING_BY_KEY.get(key);
+  if (!def) throw badRequest(`${key} is not a setting the desk knows`);
+  if (def.envOnly) throw badRequest(`${def.label} (${key}) is set in the environment only`);
+  return def;
+}
+
+export async function handleSettings(
+  db: DB,
+  actor: Actor,
+  req: Request,
+  sub: string,
+  body: BodyReader,
+): Promise<unknown> {
+  if (sub === '/settings' && req.method === 'GET') {
+    return settingsView(db);
+  }
+
+  if (sub === '/settings' && req.method === 'PATCH') {
+    const input = await body<Record<string, unknown>>();
+    const values = input?.values;
+    if (!values || typeof values !== 'object' || Array.isArray(values)) {
+      throw badRequest('send { "values": { "SETTING_NAME": "value" } }');
+    }
+    const entries = Object.entries(values as Record<string, unknown>);
+    if (entries.length === 0) throw badRequest('nothing to save');
+    if (entries.length > SETTINGS.length) throw badRequest('too many settings at once');
+    // Every value is checked before anything is written: one bad field saves nothing.
+    const planned = entries.map(([key, raw]) => {
+      const def = writable(key);
+      return { def, value: normalizeSetting(def, raw) };
+    });
+    const before = readStored(db);
+    const at = now();
+    const by = actorRef(actor);
+    db.transaction(() => {
+      for (const { def, value } of planned) {
+        writeStored(db, def, value, by, at);
+        const previous = before.get(def.key);
+        audit(
+          db,
+          actor,
+          'admin.settings.set',
+          def.key,
+          isSecret(def)
+            ? { secret: true, replaced: previous !== undefined }
+            : { before: previous?.value ?? null, after: value },
+        );
+      }
+    })();
+    applyStoredSettings(db);
+    return settingsView(db);
+  }
+
+  const resetRoute = matchPath('/settings/:key/reset', sub);
+  if (resetRoute && req.method === 'POST') {
+    const def = writable(resetRoute.key!);
+    const removed = db.transaction(() => {
+      const previous = readStored(db).get(def.key);
+      if (!deleteStored(db, def)) return false;
+      audit(
+        db,
+        actor,
+        'admin.settings.reset',
+        def.key,
+        isSecret(def) ? { secret: true } : { before: previous?.value ?? null },
+      );
+      return true;
+    })();
+    if (!removed) throw notFound(`the desk has no value of its own for ${def.label}`);
+    applyStoredSettings(db);
+    return settingsView(db);
+  }
+
+  throw notFound('no such admin route');
+}

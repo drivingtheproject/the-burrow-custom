@@ -27,6 +27,7 @@ import {
   type UserPatch,
 } from './auth.ts';
 import { aiImageUsage } from './ai.ts';
+import { handleSettings } from './admin-settings.ts';
 import { badRequest, forbidden, matchPath, notFound } from './lib/http.ts';
 import { now } from './lib/ids.ts';
 import { MODULES } from './modules/index.ts';
@@ -467,6 +468,11 @@ export async function handleAdmin(
   body: BodyReader,
 ): Promise<unknown> {
   const sub = url.pathname.slice('/api/admin'.length) || '/';
+
+  // Setup (M1): house configuration the desk keeps instead of `.env`.
+  if (sub === '/settings' || sub.startsWith('/settings/')) {
+    return handleSettings(db, actor, req, sub, body);
+  }
 
   if (sub === '/stats/overview' && req.method === 'GET') {
     return activityOverview(

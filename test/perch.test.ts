@@ -371,6 +371,8 @@ describe('the Perch letter half and schema', () => {
       'scriptorium_undo_state',
       'scriptorium_verses',
       'sessions',
+      'settings',
+      'settings_secrets',
       'tasks_events',
       'tasks_koin',
       'tasks_koin_items',

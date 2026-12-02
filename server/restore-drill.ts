@@ -14,6 +14,7 @@ import { MEDIA_DIR, restoreMediaFrom } from './media.ts';
 import { precheckExport } from './restore-precheck.ts';
 import { FAMILY_ONLY_MODULES, familyGrants, listGrants, setGrants, type Role } from './auth.ts';
 import { fillParentWords, PERSON_WORDS_MARKER } from './lib/person-words.ts';
+import { restoreSettings, SETTINGS_EXPORT_PATH } from './settings/portable.ts';
 
 /**
  * Rebuild The Burrow from nothing but its export, and prove the numbers match.
@@ -53,6 +54,8 @@ export const NOT_IN_THE_EXPORT: Record<string, string> = {
   pensieve_cache:
     'index of the bounded disk cache of thumbnails, previews and faces; the images are copies of what Immich holds, outside the export, and re-read on demand',
   _migrations: 'schema ledger — openDb rebuilds it',
+  settings_secrets:
+    "secret — the Keeper's Desk tokens and API keys, sealed with var/settings.key; a restored house asks for each one again at the desk",
   sessions: 'secret — a restore must never resurrect a login',
   agent_tokens: 'secret',
   login_attempts: 'transient rate-limit state, minutes old',
@@ -971,6 +974,10 @@ export function restore(exportDir: string, targetDbPath: string, mediaDir?: stri
       setGrants(db, did('user', slugify(p.name)), familyGrants(p.grants));
     }
   }
+
+  // The Keeper's Desk's plain settings, when the export carries them.
+  const settingsFile = join(exportDir, SETTINGS_EXPORT_PATH);
+  restoreSettings(db, existsSync(settingsFile) ? readFileSync(settingsFile, 'utf8') : undefined);
 
   // Every module in registry order, through its own restore: the drill holds
   // no module's reader (#131). A module with no restore exports nothing (its
