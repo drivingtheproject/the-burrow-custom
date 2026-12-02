@@ -33,6 +33,7 @@ import { KeeperMapArea } from './KeeperMap.tsx';
 import { TasksKeeperArea } from './TasksKeeper.tsx';
 import { MusicKeeperArea } from './Music.tsx';
 import { SetupArea } from './Setup.tsx';
+import { AddPersonWizard, FreshStartCard, RemovePerson } from './PeopleSetup.tsx';
 
 type AdminView = 'setup' | 'people' | 'memory' | 'map' | 'tasks' | 'stats' | 'history' | 'keys' | 'music';
 type PersonForm = {
@@ -595,6 +596,8 @@ function PeopleArea() {
   const [editFields, setEditFields] = useState<FieldEdits<PersonForm>>(null);
   const [adding, setAdding] = useState<PersonForm | null>(null);
   const [addConfirm, setAddConfirm] = useState(false);
+  // Setup M3: a family member is added through the guided wizard; a guest keeps the short form.
+  const [wizard, setWizard] = useState(false);
   const [secretFlow, setSecretFlow] = useState<SecretFlow | null>(null);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -844,12 +847,13 @@ function PeopleArea() {
           onClick={() => {
             if (pendingRef.current) return;
             editGeneration.current += 1;
-            const lastSort = Math.max(0, ...(people ?? []).map((person) => person.sort));
-            setAdding(blankPerson(lastSort + 10));
+            setWizard(true);
+            setAdding(null);
             setEditingId(null);
             setEditFields(null);
             setSecretFlow(null);
             setAddConfirm(false);
+            setNotice(null);
           }}
         >
           Add a person
@@ -857,6 +861,19 @@ function PeopleArea() {
       </div>
 
       {notice ? <p className="ad-notice" aria-live="polite">{notice}</p> : null}
+
+      {wizard ? (
+        <AddPersonWizard
+          nextSort={Math.max(0, ...(people ?? []).map((person) => person.sort)) + 10}
+          guestModules={modules}
+          onCancel={() => setWizard(false)}
+          onDone={(person) => {
+            setWizard(false);
+            setNotice(`${person.name} was added.`);
+            load();
+          }}
+        />
+      ) : null}
 
       <div className="card ad-card ad-roster">
         <PeopleRoster
@@ -982,6 +999,23 @@ function PeopleArea() {
         </form>
       ) : null}
 
+      {editingPerson && edit ? (
+        <div className="card ad-card">
+          <RemovePerson
+            person={editingPerson}
+            onChanged={load}
+            onRemoved={() => {
+              const name = editingPerson.name;
+              editGeneration.current += 1;
+              setEditingId(null);
+              setEditFields(null);
+              setNotice(`${name} was deleted for good.`);
+              load();
+            }}
+          />
+        </div>
+      ) : null}
+
       {adding ? (
         <form
           className="card ad-card ad-form"
@@ -1047,6 +1081,8 @@ function PeopleArea() {
           )}
         </form>
       ) : null}
+
+      <FreshStartCard />
 
       {secretFlow ? (
         <SecretPanel

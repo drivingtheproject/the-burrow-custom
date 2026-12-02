@@ -13,8 +13,13 @@ export async function setPin(db: DB, user: string, pin: unknown, authorize: () =
   pinWrites.set(db,work);
   try{await work;}finally{if(pinWrites.get(db)===work)pinWrites.delete(db);}
 }
-async function writePin(db: DB, user: string, pin: unknown, authorize: () => void): Promise<void> {
-  person(db, user);
+/**
+ * The hash to store for `pin`, after checking it is four digits and no one else
+ * in the family already has it. `user` is the person it is for (left out of the
+ * check); a person being created has no row yet, so any id that is not in the
+ * family checks against everyone (the Keeper's Desk's add-a-person, Setup M3).
+ */
+export async function pinHashFor(db: DB, user: string, pin: unknown): Promise<string> {
   if (typeof pin !== 'string' || !/^\d{4}$/.test(pin))
     throw badRequest('a PIN is four digits');
   const hash = await Bun.password.hash(pin);
@@ -28,6 +33,11 @@ async function writePin(db: DB, user: string, pin: unknown, authorize: () => voi
     if (existing && await Bun.password.verify(pin, existing))
       throw badRequest('choose a different PIN for each person');
   }
+  return hash;
+}
+async function writePin(db: DB, user: string, pin: unknown, authorize: () => void): Promise<void> {
+  person(db, user);
+  const hash = await pinHashFor(db, user, pin);
   db.transaction(() => {
     authorize();
     person(db,user);

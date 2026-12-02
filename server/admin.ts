@@ -28,6 +28,10 @@ import {
 } from './auth.ts';
 import { aiImageUsage } from './ai.ts';
 import { handleSettings } from './admin-settings.ts';
+import { onboardOptions, onboardPerson } from './family/onboard.ts';
+import { deletePerson, personHistory } from './family/removal.ts';
+import { cancelFreshStart, freshStartStatus, requestFreshStart } from './family/fresh-start.ts';
+import { isSupervised, scheduleRestart } from './settings/restart.ts';
 import { badRequest, forbidden, matchPath, notFound } from './lib/http.ts';
 import { now } from './lib/ids.ts';
 import { MODULES } from './modules/index.ts';
@@ -352,6 +356,17 @@ function personOrThrow(db: DB, id: string): User {
   return user;
 }
 
+/** An enabled Keeper who is the only one left. */
+function isLastKeeper(db: DB, user: User): boolean {
+  if (user.role !== 'admin' || user.disabled_at !== null) return false;
+  const admins =
+    // guests: Keeper-only route: administrative records and identity management
+    db.query<{ n: number }, []>(
+      "SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND disabled_at IS NULL",
+    ).get()?.n ?? 0;
+  return admins <= 1;
+}
+
 function keepOneActiveAdmin(db: DB, user: User): void {
   if (user.role !== 'admin' || user.disabled_at !== null) return;
   const admins =
@@ -473,6 +488,61 @@ export async function handleAdmin(
   // Setup (M1/M2): house configuration the desk keeps instead of `.env`, and the restart that applies it.
   if (sub === '/settings' || sub.startsWith('/settings/') || sub === '/restart') {
     return handleSettings(db, actor, req, sub, body, ip);
+  }
+
+  // Setup (M3): adding a person in one go, taking one out, and starting fresh.
+  if (sub === '/people/onboard/options' && req.method === 'GET') {
+    return onboardOptions(db);
+  }
+
+  if (sub === '/people/onboard' && req.method === 'POST') {
+    const result = await onboardPerson(db, actor, await body<unknown>());
+    return { person: adminPerson(db, personOrThrow(db, result.user.id)), password: result.password };
+  }
+
+  const historyRoute = matchPath('/people/:id/history', sub);
+  if (historyRoute && req.method === 'GET') {
+    const person = personOrThrow(db, historyRoute.id!);
+    const found = personHistory(db, person.id);
+    const self = actor.kind === 'user' && actor.user.id === person.id;
+    return {
+      history: found.history,
+      deletable: found.deletable && !self && !isLastKeeper(db, person),
+      reason: self ? 'you cannot remove yourself' : isLastKeeper(db, person) ? 'make someone else a keeper first' : found.deletable ? null : 'they have history in the house',
+      archived: person.disabled_at !== null,
+    };
+  }
+
+  const removeRoute = matchPath('/people/:id', sub);
+  if (removeRoute && req.method === 'DELETE') {
+    const person = personOrThrow(db, removeRoute.id!);
+    if (actor.kind === 'user' && actor.user.id === person.id) throw badRequest('you cannot remove yourself');
+    if (isLastKeeper(db, person)) throw badRequest('that would leave nobody holding the keys — make someone else a keeper first');
+    const { removed } = deletePerson(db, person.id);
+    audit(db, actor, 'admin.person.delete', person.id, {
+      name: person.name,
+      role: person.role,
+      setup_rows: removed.reduce((sum, ref) => sum + ref.rows, 0),
+    });
+    return { ok: true };
+  }
+
+  if (sub === '/fresh-start' && req.method === 'GET') {
+    return { ...freshStartStatus(db), can_restart: isSupervised() };
+  }
+
+  if (sub === '/fresh-start' && req.method === 'POST') {
+    const answer = await requestFreshStart(db, actor, await body<unknown>());
+    const restarting = isSupervised();
+    if (restarting) scheduleRestart(1_500);
+    // requestFreshStart writes its own audit row; this one records whether the desk restarted for it.
+    audit(db, actor, 'admin.fresh-start.restart', null, { restarting });
+    return { ...answer, restarting };
+  }
+
+  if (sub === '/fresh-start' && req.method === 'DELETE') {
+    if (!cancelFreshStart(db, actor)) throw notFound('no fresh start is waiting');
+    return { ok: true };
   }
 
   if (sub === '/stats/overview' && req.method === 'GET') {
