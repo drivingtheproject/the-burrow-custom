@@ -244,3 +244,27 @@
 .setup-feature-state { color: var(--ink-2); font: 12px var(--display); letter-spacing: .12em; text-transform: uppercase; }
 .setup-feature[data-on='true'] .setup-feature-state { color: var(--accent-ink); }
 .setup-feature[data-on='false'] .setup-feature-copy strong { color: var(--ink-2); }
+
+/* backup & move (M8) */
+.setup-first-passwords { margin-bottom: var(--sp-3); border-left: 4px solid var(--accent-ink); }
+.setup-first-passwords p { margin: 0 0 var(--sp-2); color: var(--ink); font: 15px/1.5 var(--body); }
+.setup-first-passwords code { font-size: 14px; }
+.setup-backup { margin-top: var(--sp-4); }
+.setup-backup-rows { display: grid; gap: var(--sp-4); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.setup-backup-rows > div { display: grid; gap: var(--sp-2); align-content: space-between; }
+.setup-backup-rows p { margin: 0; color: var(--ink-2); font: 14px/1.5 var(--body); }
+.setup-backup-rows p strong { color: var(--ink); font-weight: 400; font-family: var(--display); }
+.setup-backup a.ad-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; text-decoration: none; }
+.setup-file { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; cursor: pointer; }
+.setup-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.setup-file:focus-within { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.setup-bundle-preview { display: grid; gap: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--line-soft); }
+.setup-bundle-preview > p { margin: 0; color: var(--ink); font: 15px var(--body); }
+.setup-bundle-part { display: grid; gap: var(--sp-1); }
+.setup-bundle-lines { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.setup-bundle-lines li { display: flex; gap: 8px; color: var(--ink); font: 14px/1.45 var(--body); }
+.setup-bundle-lines li[data-status='unknown'], .setup-bundle-lines li[data-status='skipped'] { color: var(--ink-2); }
+.setup-bundle-lines li[data-status='invalid'] { color: var(--accent-ink); }
+.setup-bundle-mark { flex: 0 0 1em; font-family: var(--display); }
+.setup-bundle-secrets { margin: 0; color: var(--ink-2); font: 14px/1.5 var(--body); }
+@media (max-width: 900px) { .setup-backup-rows { grid-template-columns: minmax(0, 1fr); } }

@@ -611,7 +611,9 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
   if (path.startsWith('/api/admin/')) {
     requireScope(actor, 'core:read');
     if (!isAdmin(actor)) throw forbidden("the keeper's desk is for grown-ups");
-    return json(await handleAdmin(db, actor, req, url, body, ip));
+    const answer = await handleAdmin(db, actor, req, url, body, ip);
+    // The export download (M8) is the one desk answer that is not JSON.
+    return answer instanceof Response ? answer : json(answer);
   }
 
   // ── module routes, mounted at /api/m/<id> ──

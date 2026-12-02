@@ -1,9 +1,10 @@
 import { Database } from 'bun:sqlite';
-import { cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 import { defaultDbPath } from './db.ts';
 import { hashFile } from './lib/file-hash.ts';
+import { settingsKeyPath } from './settings/crypto.ts';
 
 /**
  * A consistent copy of The Burrow, taken while it is running.
@@ -92,7 +93,32 @@ export type SnapshotResult = {
   mismatches: string[];
   mediaFiles: number;
   pruned: string[];
+  /** The Keeper's Desk key beside the snapshots (M8): copied now, already there, a different one kept aside, or none to copy. */
+  settingsKey: 'copied' | 'kept' | 'differs' | 'none';
 };
+
+/**
+ * The key that opens the desk's sealed secrets (`settings.key`), beside the
+ * snapshots, mode 600. Without it a restored house has every secret but can
+ * open none. A different key already there (another house, or a key made
+ * again) is never overwritten: this one is kept beside it under the stamp.
+ */
+export function copySettingsKey(dbPath: string, dir: string, stamp: string): SnapshotResult['settingsKey'] {
+  const source = settingsKeyPath(dbPath);
+  if (!source || !existsSync(source)) return 'none';
+  const target = join(dir, 'settings.key');
+  const place = (path: string) => {
+    copyFileSync(source, path);
+    chmodSync(path, 0o600);
+  };
+  if (!existsSync(target)) {
+    place(target);
+    return 'copied';
+  }
+  if (readFileSync(target).equals(readFileSync(source))) return 'kept';
+  place(join(dir, `settings-${stamp}.key`));
+  return 'differs';
+}
 
 /**
  * Take one snapshot and prove it before returning. Throws if the copy is not
@@ -146,6 +172,8 @@ export function snapshot(opts: { dbPath?: string; dir?: string; keep?: number; s
     mediaFiles = readdirSync(mediaDst).length;
   }
 
+  const settingsKey = copySettingsKey(dbPath, dir, stamp);
+
   // Prune only on a verified run: a failing snapshot must never be the reason
   // an older good one is deleted.
   const pruned: string[] = [];
@@ -186,6 +214,7 @@ export function snapshot(opts: { dbPath?: string; dir?: string; keep?: number; s
     mismatches,
     mediaFiles,
     pruned,
+    settingsKey,
   };
 }
 
@@ -199,5 +228,7 @@ if (import.meta.main) {
   console.log(`  ${(r.bytes / 1024).toFixed(0)} KB · integrity ${r.integrity} · ${r.mediaFiles} media file(s)`);
   console.log(`  ${rows}`);
   if (r.pruned.length) console.log(`  pruned ${r.pruned.length}: ${r.pruned.join(', ')}`);
+  if (r.settingsKey === 'copied') console.log('  settings.key copied beside the snapshots (mode 600)');
+  if (r.settingsKey === 'differs') console.log('  a different settings.key was already there; this one is kept beside it');
   console.log('SNAPSHOT VERIFIED');
 }

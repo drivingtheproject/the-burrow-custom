@@ -23,6 +23,7 @@ import {
 } from '../api.ts';
 import { kept } from '../kept.ts';
 import { Icon } from '../icons.tsx';
+import { BackupCard, FirstPasswordsLine } from './SetupBackup.tsx';
 import { navIcon } from '../nav.ts';
 import '../setup.css';
 
@@ -1283,6 +1284,7 @@ export function SetupArea() {
       {notice ? <p className="ad-notice" role="status">{notice}</p> : null}
       {data ? (
         <>
+          {data.initial_credentials ? <FirstPasswordsLine onDeleted={load} /> : null}
           <RestartBanner data={data} restarting={restarting} onRestart={() => void restart()} />
           <div className="setup-grid" data-open={group ? 'true' : 'false'}>
             <SetupList data={data} open={open} onOpen={setOpen} />
@@ -1295,6 +1297,7 @@ export function SetupArea() {
               </div>
             )}
           </div>
+          <BackupCard onLoaded={load} />
         </>
       ) : notice ? null : (
         <p className="ad-notice" role="status">Reading the house settings…</p>

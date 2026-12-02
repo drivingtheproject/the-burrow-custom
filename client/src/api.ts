@@ -2426,6 +2426,31 @@ export type SetupSettings = {
   inside_wall_nets: boolean;
   can_restart: boolean;
   started_at: string;
+  /** The seed's file of first passwords is still beside the database (M8). */
+  initial_credentials?: boolean;
+};
+
+/** One line of a settings bundle against this house (Setup, M8; server/admin-backup.ts). */
+export type BundleLine = {
+  key: string;
+  label: string;
+  status: 'change' | 'same' | 'unknown' | 'skipped' | 'invalid';
+  before?: string | null;
+  after?: string | null;
+  problem?: string;
+};
+
+/** What loading a settings bundle would change here, written nowhere yet. */
+export type BundlePreview = {
+  house: string;
+  exported_at: string;
+  settings: BundleLine[];
+  rooms: BundleLine[];
+  areas: BundleLine[];
+  family: { in_bundle: number; only_in_bundle: string[]; only_here: string[] };
+  secrets_to_enter: { key: string; label: string }[];
+  changes: number;
+  problems: number;
 };
 
 /** The Keeper's Desk · Setup M3: adding a person in one go (server/family/onboard.ts). */
@@ -4188,6 +4213,17 @@ export const api = {
     call<{ ok: true; restarting: true; started_at: string }>('/api/admin/restart', {
       method: 'POST',
     }),
+  // Setup M8: the settings bundle and the first passwords' file. The export and the
+  // bundle are downloaded by the browser itself, from links (screens/SetupBackup.tsx).
+  adminPreviewBundle: (bundle: unknown) =>
+    call<BundlePreview>('/api/admin/config-bundle/preview', { method: 'POST', body: JSON.stringify({ bundle }) }),
+  adminApplyBundle: (bundle: unknown) =>
+    call<{ applied: { settings: number; rooms: number; areas: number }; preview: BundlePreview }>('/api/admin/config-bundle/apply', {
+      method: 'POST',
+      body: JSON.stringify({ bundle }),
+    }),
+  adminDeleteInitialCredentials: () =>
+    call<{ ok: true; initial_credentials: false }>('/api/admin/initial-credentials', { method: 'DELETE' }),
   adminIlluminator: () => call<AdminIlluminator>('/api/admin/illuminator'),
   adminSetIlluminatorCap: (image_daily_cap: number) =>
     call<AdminIlluminator>('/api/admin/illuminator', {
