@@ -24,6 +24,7 @@ import type { SettingsView, SettingView } from '../server/admin-settings.ts';
 import { preloadSettings } from '../server/settings/boot.ts';
 import { openSecret, sealSecret, settingsKey, settingsKeyPath } from '../server/settings/crypto.ts';
 import { resetOverlayForTests } from '../server/settings/overlay.ts';
+import { configureRestartForTests } from '../server/settings/restart.ts';
 import { exportSettings, restoreSettings } from '../server/settings/portable.ts';
 import {
   normalizeSetting,
@@ -50,6 +51,7 @@ beforeAll(() => {
 });
 
 afterEach(() => {
+  configureRestartForTests({ restart: null, supervised: null });
   // The overlay first (it restores the environment it covered), then anything set by hand.
   resetOverlayForTests();
   for (const [name, value] of touched) {
@@ -85,7 +87,7 @@ function house(): { app: App; path: string; alex: string; nora: string } {
   return { app, path, alex: session('Alex'), nora: session('Nora') };
 }
 
-function call(app: App, cookie: string, path: string, method = 'GET', body?: unknown): Promise<Response> {
+function call(app: App, cookie: string, path: string, method = 'GET', body?: unknown, ip?: string): Promise<Response> {
   const headers: Record<string, string> = { origin: 'http://burrow.local', host: 'burrow.local', cookie };
   if (body !== undefined) headers['content-type'] = 'application/json';
   return app.fetch(
@@ -94,6 +96,7 @@ function call(app: App, cookie: string, path: string, method = 'GET', body?: unk
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
+    ip,
   );
 }
 
@@ -133,7 +136,8 @@ describe('the settings registry', () => {
   test('every setting, and every alias, is a name the server actually reads', async () => {
     const corpus: string[] = [];
     for await (const path of new Glob('server/**/*.ts').scan({ cwd: join(import.meta.dir, '..') })) {
-      if (path.startsWith('server/settings/') || path === 'server/admin-settings.ts') continue;
+      // The registry and the routes name every key; the readers are everywhere else.
+      if (path === 'server/settings/registry.ts' || path === 'server/admin-settings.ts') continue;
       corpus.push(readFileSync(join(import.meta.dir, '..', path), 'utf8'));
     }
     const all = corpus.join('\n');
@@ -493,4 +497,45 @@ describe('settings in the export', () => {
     }
   });
 
+});
+
+// ── M2: the address helper and the restart ───────────────────────────────────
+
+describe('the Setup page helpers (M2)', () => {
+  test('the desk tells a Keeper their own address and whether the wall list admits it', async () => {
+    setEnv('BURROW_WALL_NETS', '127.0.0.1');
+    const { app, alex } = house();
+    const outside = (await (await call(app, alex, '/api/admin/settings', 'GET', undefined, '192.168.1.42')).json()) as SettingsView;
+    expect(outside).toMatchObject({ your_address: '192.168.1.42', inside_wall_nets: false });
+    expect((await save(app, alex, { BURROW_WALL_NETS: '127.0.0.1, private' })).status).toBe(200);
+    const inside = (await (await call(app, alex, '/api/admin/settings', 'GET', undefined, '192.168.1.42')).json()) as SettingsView;
+    expect(inside).toMatchObject({ your_address: '192.168.1.42', inside_wall_nets: true });
+    expect(typeof inside.started_at).toBe('string');
+  });
+
+  test('restart is refused where nothing would start The Burrow again, and audited where it would', async () => {
+    const { app, alex, nora } = house();
+    const restarts: number[] = [];
+    configureRestartForTests({ restart: () => restarts.push(Date.now()), supervised: false });
+    expect((await view(app, alex)).can_restart).toBe(false);
+    const refused = await call(app, alex, '/api/admin/restart', 'POST');
+    expect(refused.status).toBe(409);
+    expect(((await refused.json()) as { message: string }).message).toContain('docker compose restart');
+    expect(app.db.query("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'admin.restart'").get()).toEqual({ n: 0 });
+
+    configureRestartForTests({ restart: () => restarts.push(Date.now()), supervised: true });
+    expect((await view(app, alex)).can_restart).toBe(true);
+    expect((await call(app, nora, '/api/admin/restart', 'POST')).status).toBe(403);
+    const accepted = await call(app, alex, '/api/admin/restart', 'POST');
+    expect(accepted.status).toBe(200);
+    expect(await accepted.json()).toMatchObject({ ok: true, restarting: true });
+    expect(app.db.query("SELECT actor, action FROM audit_log WHERE action = 'admin.restart'").get()).toEqual({
+      actor: `user:${userId('Alex')}`,
+      action: 'admin.restart',
+    });
+    // The answer leaves before the process does.
+    expect(restarts).toEqual([]);
+    await Bun.sleep(500);
+    expect(restarts.length).toBe(1);
+  });
 });

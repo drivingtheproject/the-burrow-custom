@@ -466,12 +466,13 @@ export async function handleAdmin(
   req: Request,
   url: URL,
   body: BodyReader,
+  ip = '127.0.0.1',
 ): Promise<unknown> {
   const sub = url.pathname.slice('/api/admin'.length) || '/';
 
-  // Setup (M1): house configuration the desk keeps instead of `.env`.
-  if (sub === '/settings' || sub.startsWith('/settings/')) {
-    return handleSettings(db, actor, req, sub, body);
+  // Setup (M1/M2): house configuration the desk keeps instead of `.env`, and the restart that applies it.
+  if (sub === '/settings' || sub.startsWith('/settings/') || sub === '/restart') {
+    return handleSettings(db, actor, req, sub, body, ip);
   }
 
   if (sub === '/stats/overview' && req.method === 'GET') {

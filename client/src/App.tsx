@@ -9,6 +9,8 @@ import {
   type PerchChannel,
   type Person,
   type SessionPayload,
+  type WriteEventDetail,
+  WRITE_EVENT,
 } from './api.ts';
 import { Icon } from './icons.tsx';
 import { identify, currentVisit, onRefusedCopy } from './kept.ts';
@@ -304,11 +306,16 @@ export function App() {
 
   useEffect(() => {
     const refresh = () => { void loadSession(); };
+    // A Keeper's saved setting (the house name, the coin's) is read again at once, not at the next focus.
+    const settingsSaved = (event: Event) => {
+      if ((event as CustomEvent<WriteEventDetail>).detail?.path?.startsWith('/api/admin/settings')) refresh();
+    };
     refresh();
     window.addEventListener('focus', refresh);
+    window.addEventListener(WRITE_EVENT, settingsSaved);
     const inRemembrall = !switchedRemembrall(me) && (path === '/review' || path === '/remembrall' || path.startsWith('/remembrall/') || path.startsWith('/decks/'));
     const timer = inRemembrall ? setInterval(refresh, 5000) : undefined;
-    return () => { sessionReader.invalidate(); clearInterval(timer); window.removeEventListener('focus', refresh); };
+    return () => { sessionReader.invalidate(); clearInterval(timer); window.removeEventListener('focus', refresh); window.removeEventListener(WRITE_EVENT, settingsSaved); };
   }, [path, me?.id]);
 
   useEffect(() => {
