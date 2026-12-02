@@ -158,6 +158,7 @@ describe("Marauder's Map registry contract", () => {
       'map/010_roomier_plan',
       'map/011_same_walls',
       'map/012_wall_expansion',
+      'map/013_house_rooms.sql',
     ]);
     expect(typeof map.widget).toBe('function');
     expect(typeof map.panel).toBe('function');
@@ -255,6 +256,12 @@ describe("Marauder's Map registry contract", () => {
         scope: 'map:write',
         admin: true,
       },
+      { method: 'GET', path: '/rooms', scope: 'map:read', admin: true },
+      { method: 'PATCH', path: '/rooms/:id', scope: 'map:write', admin: true },
+      { method: 'GET', path: '/areas', scope: 'map:read', admin: true },
+      { method: 'PUT', path: '/areas/:id', scope: 'map:write', admin: true },
+      { method: 'DELETE', path: '/areas/:id', scope: 'map:write', admin: true },
+      { method: 'POST', path: '/areas/place', scope: 'map:write', admin: true },
       {
         method: 'POST',
         path: '/spells',
@@ -453,7 +460,7 @@ describe("Marauder's Map state without an entrance", () => {
     };
     const before = snapshot(fresh);
     expect(before.tables.filter(table => table.name.startsWith('map_')).map(table => table.name))
-      .toEqual(['map_dog_sightings', 'map_entities', 'map_spells']);
+      .toEqual(['map_area_rooms', 'map_dog_sightings', 'map_entities', 'map_room_names', 'map_spells']);
     fresh.close();
     const secondBoot = openDb(freshPath, allMigrations());
     expect(snapshot(secondBoot)).toEqual(before);

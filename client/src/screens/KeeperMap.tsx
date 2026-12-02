@@ -28,6 +28,7 @@ import { MapDeviceGlyph } from './Map.tsx';
 import { MapRoomFlapShell, roomDeviceCoords } from './Map.tsx';
 import { MAP_PLAN } from '../../../server/modules/map/plan.ts';
 import { MAP_HOUSE_BOX, houseCanvasStyle, type HouseBox } from './map-house.ts';
+import { MapRoomsArea } from './MapRooms.tsx';
 
 type FloorNumber = 1 | 2;
 type MapPoint = { x: number; y: number };
@@ -2205,6 +2206,7 @@ export function KeeperMapArea({
         onEdit={(spell, patch) => void editSpell(spell, patch)}
         onRemove={(spell) => void removeSpell(spell)}
       />
+      <MapRoomsArea onChanged={() => { void api.mapMapping().then(setMapping, () => undefined); }} />
     </Fragment>
   );
 }

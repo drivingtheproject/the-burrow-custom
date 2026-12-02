@@ -192,6 +192,10 @@ function populateMap(db: DB): void {
     `INSERT INTO map_spells (entity_id, display_name, glyph, sort, cast_by) VALUES (?, ?, ?, ?, ?)`,
   ).run('scene.zz_fixture_spell', 'Zz Fixture Spell', '✦', 0, 'all');
   db.query('INSERT INTO map_dog_sightings (room, at) VALUES (?, ?)').run('kitchen', '2026-08-03T18:30:00.000Z');
+  // The house's own room name and one Home Assistant area's room (Setup, M7a).
+  db.query('INSERT INTO map_room_names (room_id, label, updated_at) VALUES (?, ?, ?)').run('kids-1', "Zz Fixture's Room", AT);
+  db.query('INSERT INTO map_area_rooms (area_id, area_name, room_id, updated_at) VALUES (?, ?, ?, ?)').run('wohnzimmer', 'Wohnzimmer', 'living', AT);
+  db.query('INSERT INTO map_area_rooms (area_id, area_name, room_id, updated_at) VALUES (?, ?, ?, ?)').run('dachboden', 'Dachboden', null, AT);
 }
 
 /** Two of the Keeper's Desk's plain settings (Setup, M1), so the round trip carries settings.json. */

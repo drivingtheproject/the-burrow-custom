@@ -10,6 +10,10 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import {
   api,
   isRefusal,
+  type CalendarConnected,
+  type CalendarFeedChoice,
+  type CalendarStart,
+  type ConnectProbe,
   type HAEntityOption,
   type HAProbe,
   type SetupGroup,
@@ -18,12 +22,15 @@ import {
   type VoiceSetupAnswer,
 } from '../api.ts';
 import { kept } from '../kept.ts';
+import { Icon } from '../icons.tsx';
+import { navIcon } from '../nav.ts';
 import '../setup.css';
 
 // ── pure helpers (tested in test/setup-ui.test.tsx) ──────────────────────────
 
 export const GROUP_GLYPHS: Readonly<Record<string, string>> = {
   house: '🏠',
+  features: '🧩',
   'home-assistant': '🕯',
   'music-assistant': '🎵',
   photos: '📷',
@@ -90,6 +97,13 @@ export function groupNote(group: string, settings: readonly SetupSetting[]): str
       const keys = inGroup(settings, 'ai').filter((setting) => setting.secret && isSet(setting)).length;
       return keys ? `${keys} key${keys > 1 ? 's' : ''} saved` : 'No keys saved';
     }
+    case 'features': {
+      const setting = find(settings, 'BURROW_FEATURES_OFF');
+      const off = featuresOffIn(setting?.value ?? '', setting?.choices ?? []);
+      if (off.length === 0) return 'Every feature is on';
+      const titles = (setting?.choices ?? []).filter((choice) => off.includes(choice.value)).map((choice) => choice.label);
+      return titles.length > 2 ? `${titles.length} features off` : `${titles.join(' and ')} off`;
+    }
     case 'voice':
       return isSet(find(settings, 'BURROW_PAT_USERNAME')) ? `Answers as ${value('BURROW_PAT_USERNAME')}` : 'Not set up';
     case 'network': {
@@ -110,7 +124,7 @@ export function groupStatus(group: string, settings: readonly SetupSetting[]): G
   }
   if (own.some((setting) => setting.source === 'desk')) return { tone: 'set', word: 'Set here', note };
   if (own.some((setting) => setting.source === 'env' && !setting.env?.blank)) return { tone: 'env', word: 'From .env', note };
-  const quiet = group === 'house' || group === 'network' ? 'Defaults' : group === 'ai' || group === 'voice' ? 'Off' : 'Demo';
+  const quiet = group === 'features' ? 'All on' : group === 'house' || group === 'network' ? 'Defaults' : group === 'ai' || group === 'voice' ? 'Off' : 'Demo';
   return { tone: 'demo', word: quiet, note };
 }
 
@@ -134,6 +148,24 @@ export function changedValues(settings: readonly SetupSetting[], edits: Readonly
     if (typed.trim() !== startingValue(setting).trim()) out[setting.key] = typed;
   }
   return out;
+}
+
+/**
+ * The features turned off in a stored value, as module ids the server listed
+ * (Setup, M6). A name the server no longer lists is dropped, so saving never
+ * sends one it would refuse.
+ */
+export function featuresOffIn(value: string, choices: readonly { value: string }[]): string[] {
+  const known = new Set(choices.map((choice) => choice.value));
+  return [...new Set(value.split(/[\s,]+/).map((id) => id.trim().toLowerCase()).filter((id) => known.has(id)))].sort();
+}
+
+/** The value to save after turning one feature on or off: the off list, sorted, as the server writes it. */
+export function switchFeature(value: string, choices: readonly { value: string }[], id: string, on: boolean): string {
+  const off = new Set(featuresOffIn(value, choices));
+  if (on) off.delete(id);
+  else off.add(id);
+  return [...off].sort().join(',');
 }
 
 export function sourceWords(setting: SetupSetting): string {
@@ -180,6 +212,32 @@ export function entitySuggestions(setting: SetupSetting, probe: HAProbe | null):
     ...(domains.includes('script') ? probe.scripts : []),
   ];
 }
+
+/**
+ * What a connection test should try: the group's address and secret fields
+ * (found by kind, so no client code names a connection's settings), as typed
+ * in this form; whatever was not typed, the server takes from what is in use.
+ */
+export function typedConnection(settings: readonly SetupSetting[], group: string, changes: Readonly<Record<string, string>>): { url?: string; secret?: string } {
+  const own = inGroup(settings, group);
+  const url = own.find((setting) => setting.kind === 'url');
+  const secret = own.find((setting) => setting.secret);
+  return {
+    ...(url && changes[url.key] ? { url: changes[url.key] } : {}),
+    ...(secret && changes[secret.key] ? { secret: changes[secret.key] } : {}),
+  };
+}
+
+export const AI_KEYS: Readonly<Record<'anthropic' | 'openai' | 'gemini', { key: string; name: string }>> = {
+  anthropic: { key: 'BURROW_ANTHROPIC_KEY', name: 'Anthropic' },
+  openai: { key: 'BURROW_OPENAI_KEY', name: 'OpenAI' },
+  gemini: { key: 'BURROW_GEMINI_KEY', name: 'Gemini' },
+};
+
+export const CALENDAR_ID_KEYS: Readonly<Record<'family' | 'work', string>> = {
+  family: 'BURROW_CAL_FAMILY_CALENDAR_ID',
+  work: 'BURROW_CAL_WORK_CALENDAR_ID',
+};
 
 /** The fields that make the Home Assistant connection itself, shown above the test. */
 export const HA_CONNECTION_KINDS = new Set(['url', 'secret']);
@@ -417,6 +475,55 @@ function ChoiceField({
           </button>
         ))}
       </span>
+      <Help setting={setting} />
+      <ResetLink setting={setting} onReset={onReset} busy={busy} />
+    </div>
+  );
+}
+
+/** One switch per feature: ticked is on. The stored value is the list of those turned off. */
+export function FeaturesField({
+  setting,
+  value,
+  onType,
+  onReset,
+  busy,
+}: {
+  setting: SetupSetting;
+  value: string;
+  onType: (value: string) => void;
+  onReset: (key: string) => void;
+  busy: boolean;
+}) {
+  const choices = setting.choices ?? [];
+  const off = new Set(featuresOffIn(value, choices));
+  return (
+    <div className="ad-field ad-field-wide setup-field">
+      <FieldHead setting={setting} />
+      <div className="setup-checks setup-features" role="group" aria-label="Features">
+        {choices.map((choice) => {
+          const on = !off.has(choice.value);
+          return (
+            <label key={choice.value} className="setup-feature" data-feature={choice.value} data-on={on ? 'true' : 'false'}>
+              <input
+                type="checkbox"
+                checked={on}
+                disabled={busy}
+                onChange={(event) => {
+                  const checked = event.currentTarget.checked;
+                  onType(switchFeature(value, choices, choice.value, checked));
+                }}
+              />
+              {choice.href ? <Icon name={navIcon(choice.href)} className="i setup-feature-icon" /> : null}
+              <span className="setup-feature-copy">
+                <strong>{choice.label}</strong>
+                {choice.note ? <small>{choice.note}</small> : null}
+              </span>
+              <span className="setup-feature-state">{on ? 'On' : 'Off'}</span>
+            </label>
+          );
+        })}
+      </div>
       <Help setting={setting} />
       <ResetLink setting={setting} onReset={onReset} busy={busy} />
     </div>
@@ -703,6 +810,186 @@ export function VoicePanel({ data, onData }: { data: SetupSettings; onData: (dat
   );
 }
 
+export function ProbeResult({ probe }: { probe: ConnectProbe | null }) {
+  if (!probe) return null;
+  return (
+    <div className="setup-test" data-tone={probe.ok ? 'ok' : 'warn'} role="status">
+      <strong>{probe.ok ? `✓ ${probe.headline}` : `! ${probe.headline}`}</strong>
+      <span>{probe.detail}</span>
+    </div>
+  );
+}
+
+export function ConnectionTestPanel({
+  label,
+  run,
+}: {
+  label: string;
+  run: () => Promise<ConnectProbe>;
+}) {
+  const [probe, setProbe] = useState<ConnectProbe | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function test() {
+    setBusy(true);
+    try {
+      setProbe(await run());
+    } catch (error) {
+      setProbe({ ok: false, headline: 'Not connected', detail: message(error), tested_at: new Date().toISOString() });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="setup-ha">
+      {probe ? <ProbeResult probe={probe} /> : <p className="setup-quiet">Test {label} with what is typed above, or with what is saved.</p>}
+      <div className="ad-actions">
+        <button className="ad-button" type="button" disabled={busy} onClick={() => void test()}>{busy ? 'Testing…' : 'Test connection'}</button>
+      </div>
+    </div>
+  );
+}
+
+export function AiTestPanel({ changes }: { changes: Readonly<Record<string, string>> }) {
+  const [results, setResults] = useState<Partial<Record<keyof typeof AI_KEYS, ConnectProbe>>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  async function test(provider: keyof typeof AI_KEYS) {
+    setBusy(provider);
+    try {
+      const answer = await api.adminProbeAi(provider, changes[AI_KEYS[provider].key]);
+      setResults((current) => ({ ...current, [provider]: answer }));
+    } catch (error) {
+      const failed: ConnectProbe = { ok: false, headline: 'Not connected', detail: message(error), tested_at: new Date().toISOString() };
+      setResults((current) => ({ ...current, [provider]: failed }));
+    } finally {
+      setBusy(null);
+    }
+  }
+  return (
+    <div className="setup-ha">
+      {(Object.keys(AI_KEYS) as (keyof typeof AI_KEYS)[]).map((provider) => <ProbeResult key={provider} probe={results[provider] ?? null} />)}
+      <div className="ad-actions">
+        {(Object.keys(AI_KEYS) as (keyof typeof AI_KEYS)[]).map((provider) => (
+          <button key={provider} className="ad-button" type="button" disabled={busy !== null} onClick={() => void test(provider)}>
+            {busy === provider ? 'Testing…' : `Test ${AI_KEYS[provider].name}`}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const FEED_WORDS: Record<CalendarFeedChoice, { button: string; who: string }> = {
+  family: { button: 'Connect the family calendar', who: "the Google account that holds the family's shared calendar" },
+  work: { button: 'Connect a work calendar', who: 'the Google account whose work calendar should show' },
+  wall: { button: 'Let the wall add events', who: "the wall's own Google account (shared into the family calendar)" },
+};
+
+export function CalendarConnectPanel({ data, onData }: { data: SetupSettings; onData: (data: SetupSettings) => void }) {
+  const [started, setStarted] = useState<CalendarStart | null>(null);
+  const [pasted, setPasted] = useState('');
+  const [done, setDone] = useState<CalendarConnected | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const clientReady = inGroup(data.settings, 'calendar').filter((setting) => setting.key === 'BURROW_CAL_CLIENT_ID' || setting.key === 'BURROW_CAL_CLIENT_SECRET').every(isSet);
+
+  async function start(feed: CalendarFeedChoice) {
+    setBusy(true);
+    setNotice(null);
+    setDone(null);
+    setPasted('');
+    try {
+      setStarted(await api.adminCalendarStart(feed));
+    } catch (error) {
+      setNotice(message(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function finish() {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const answer = await api.adminCalendarFinish(pasted);
+      setDone(answer);
+      setStarted(null);
+      onData(await api.adminSettings());
+    } catch (error) {
+      setNotice(message(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function choose(feed: 'family' | 'work', id: string) {
+    setBusy(true);
+    try {
+      onData(await api.adminSaveSettings({ [CALENDAR_ID_KEYS[feed]]: id }));
+      setNotice(`Saved. The ${feed} calendar is ${id}.`);
+    } catch (error) {
+      setNotice(message(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="setup-ha setup-calendar">
+      <p className="setup-eyebrow">Connect from this phone</p>
+      {!clientReady ? (
+        <p className="setup-quiet">First save an OAuth client ID and secret above (Google Cloud → Credentials → a "Desktop app" client).</p>
+      ) : null}
+      {started ? (
+        <ol className="setup-steps-list">
+          <li>
+            <a className="ad-button setup-linkbutton" href={started.auth_url} target="_blank" rel="noopener noreferrer">Open Google</a>
+            {' '}and sign in as {FEED_WORDS[started.feed].who}. Approve the access it asks for.
+          </li>
+          <li>Google then opens a page at <code>{started.redirect_uri}</code> that will not load. That is expected: copy that page's whole address from the address bar.</li>
+          <li>
+            <label className="ad-field">
+              <span>Paste the address here</span>
+              <input value={pasted} autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder={`${started.redirect_uri}/?state=…&code=…`} onChange={(event) => { const value = event.currentTarget.value; setPasted(value); }} />
+            </label>
+          </li>
+          <li>
+            <span className="ad-actions">
+              <button className="ad-button-primary" type="button" disabled={busy || !pasted.trim()} onClick={() => void finish()}>{busy ? 'Finishing…' : 'Finish connecting'}</button>
+              <button className="ad-button" type="button" disabled={busy} onClick={() => setStarted(null)}>Cancel</button>
+            </span>
+            <small> This sign-in expires in {started.expires_in_minutes} minutes.</small>
+          </li>
+        </ol>
+      ) : (
+        <div className="ad-actions">
+          {(Object.keys(FEED_WORDS) as CalendarFeedChoice[]).map((feed) => (
+            <button key={feed} className="ad-button" type="button" disabled={busy || !clientReady} onClick={() => void start(feed)}>{FEED_WORDS[feed].button}</button>
+          ))}
+        </div>
+      )}
+      {done ? (
+        <div className="setup-test" data-tone="ok" role="status">
+          <strong>✓ Connected · {done.feed === 'wall' ? `the wall can add events (${done.role})` : `the ${done.feed} calendar's key is saved`}</strong>
+          <span>{done.feed === 'wall' ? 'Restart The Burrow to start using it.' : 'Choose which calendar to show, then restart The Burrow:'}</span>
+          {done.feed !== 'wall' ? (
+            <ul className="setup-calendars">
+              {done.calendars.map((calendar) => (
+                <li key={calendar.id}>
+                  <button className="ad-button" type="button" disabled={busy} onClick={() => void choose(done.feed as 'family' | 'work', calendar.id)}>
+                    {calendar.summary}{calendar.primary ? ' (main)' : ''}
+                  </button>
+                  <small>{calendar.id}</small>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+      {notice ? <p className="ad-notice" role="status">{notice}</p> : null}
+    </div>
+  );
+}
+
 function ReadOnlyField({ setting }: { setting: SetupSetting }) {
   return (
     <div className="ad-field setup-field">
@@ -829,6 +1116,21 @@ export function GroupEditor({
         </>
       ) : null}
       {group.id === 'voice' ? <VoicePanel data={data} onData={onData} /> : null}
+      {group.id === 'music-assistant' || group.id === 'photos' ? (
+        <ConnectionTestPanel
+          label={group.label}
+          run={() => {
+            const typed = typedConnection(data.settings, group.id, changes);
+            const body: Record<string, string> = {
+              ...(typed.url ? { url: typed.url } : {}),
+              ...(typed.secret ? { [group.id === 'photos' ? 'key' : 'token']: typed.secret } : {}),
+            };
+            return api.adminProbeConnection(group.id as 'music-assistant' | 'photos', body);
+          }}
+        />
+      ) : null}
+      {group.id === 'ai' ? <AiTestPanel changes={changes} /> : null}
+      {group.id === 'calendar' ? <CalendarConnectPanel data={data} onData={onData} /> : null}
       {fixed.length ? (
         <details className="setup-fixed">
           <summary>Set in the environment only ({fixed.length})</summary>
@@ -869,6 +1171,9 @@ export function GroupEditor({
                 busy={busy}
               />
             );
+          }
+          if (setting.kind === 'features') {
+            return <FeaturesField key={setting.key} setting={setting} value={value} onType={(typed) => type(setting.key, typed)} onReset={reset} busy={busy} />;
           }
           if (setting.kind === 'choice') {
             return <ChoiceField key={setting.key} setting={setting} value={value} onType={(typed) => type(setting.key, typed)} onReset={reset} busy={busy} />;

@@ -1,6 +1,7 @@
 import type { DB } from '../db.ts';
 import type { BurrowModule } from '../module.ts';
 import { habitsFrom } from '../daily-habits.ts';
+import { liveOnly } from '../features.ts';
 import { scriptorium } from './scriptorium/index.ts';
 import { owlery } from './owlery/index.ts';
 import { grocery } from './grocery/index.ts';
@@ -20,8 +21,9 @@ import { map } from './map/index.ts';
  */
 export const MODULES: BurrowModule[] = [scriptorium, owlery, grocery, calendar, music, pensieve, tasks, map];
 
-// Tasks asks the registered modules for the daily habits they keep (the contract's `dailyHabits`).
-habitsFrom(() => MODULES);
+// Tasks asks the registered modules for the daily habits they keep (the contract's `dailyHabits`);
+// a module the house turned off keeps none on anyone's list (M6).
+habitsFrom(() => liveOnly(MODULES));
 
 export function moduleById(id: string): BurrowModule | undefined {
   return MODULES.find((m) => m.id === id);
@@ -33,7 +35,15 @@ export function moduleById(id: string): BurrowModule | undefined {
  * acquires a timer (`server/module.ts` § start).
  */
 export function startModules(db: DB, mods: BurrowModule[] = MODULES): void {
+  lanesDb = db;
   for (const m of mods) m.start?.(db);
+}
+
+let lanesDb: DB | null = null;
+
+/** The database whose background lanes are running in this process, if any (the server's; never a test's). */
+export function runningLanes(): DB | null {
+  return lanesDb;
 }
 
 // These take the module list as an argument so a test can pass a filtered one

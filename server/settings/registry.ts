@@ -17,9 +17,11 @@
  */
 import { badRequest } from '../lib/http.ts';
 import { isNetEntry } from '../lib/nets.ts';
+import { FEATURE_ID } from '../features.ts';
 
 export type SettingGroupId =
   | 'house'
+  | 'features'
   | 'network'
   | 'home-assistant'
   | 'music-assistant'
@@ -32,6 +34,7 @@ export type SettingGroup = { id: SettingGroupId; label: string; note: string };
 
 export const SETTING_GROUPS: readonly SettingGroup[] = [
   { id: 'house', label: 'House & branding', note: 'names, timezone and demo stand-ins' },
+  { id: 'features', label: 'Features', note: 'which parts of The Burrow the family uses' },
   { id: 'home-assistant', label: 'Home Assistant', note: 'lights, weather, speakers and scripts' },
   { id: 'music-assistant', label: 'Music Assistant', note: 'what the speakers can play' },
   { id: 'photos', label: 'Photos (Immich)', note: 'On This Day and the Daily newspaper' },
@@ -51,7 +54,8 @@ export type SettingKind =
   | 'timezone'
   | 'nets'
   | 'speakers'
-  | 'username';
+  | 'username'
+  | 'features';
 
 export type SettingDef = {
   /** The environment name, and the row's key. */
@@ -68,7 +72,8 @@ export type SettingDef = {
   blankable?: false;
   /** Older environment names the code still reads as a fallback; the desk's value covers them too. */
   aliases?: readonly string[];
-  choices?: readonly { value: string; label: string }[];
+  /** For `choice` (and, filled in by the desk from the module registry, `features`). `href` and `note` describe a feature. */
+  choices?: readonly { value: string; label: string; href?: string; note?: string }[];
   /** For `entity`: the Home Assistant domains allowed. */
   domains?: readonly string[];
   min?: number;
@@ -78,7 +83,7 @@ export type SettingDef = {
   /** What the code uses when neither the desk nor the environment sets it, in words. */
   fallback?: string;
   /** A connection to rebuild after the value changes, so the change applies without a restart. */
-  reconnect?: 'home-assistant';
+  reconnect?: 'home-assistant' | 'photos';
 };
 
 const ON_OFF = [
@@ -109,6 +114,14 @@ export const SETTINGS: readonly SettingDef[] = [
     key: 'BURROW_DEMO_MODE', group: 'house', kind: 'choice', applies: 'live', choices: ON_OFF,
     label: 'Demo stand-ins', help: 'Sample events, photos and a sample house for anything not connected.',
     fallback: 'on',
+  },
+
+  // ── features (M6) ──
+  {
+    key: 'BURROW_FEATURES_OFF', group: 'features', kind: 'features', applies: 'live',
+    label: 'Turned off',
+    help: 'A feature that is off leaves the menu, the home screen and the kitchen wall. Its data is kept and still exported, and it all comes back when the feature is turned on.',
+    fallback: 'every feature on',
   },
 
   // ── Home Assistant ──
@@ -169,11 +182,11 @@ export const SETTINGS: readonly SettingDef[] = [
 
   // ── photos ──
   {
-    key: 'BURROW_IMMICH_URL', group: 'photos', kind: 'url', applies: 'restart',
+    key: 'BURROW_IMMICH_URL', group: 'photos', kind: 'url', applies: 'live', reconnect: 'photos',
     label: 'Immich address', help: 'Your Immich server.', placeholder: 'http://immich.local:2283',
   },
   {
-    key: 'BURROW_IMMICH_KEY', group: 'photos', kind: 'secret', applies: 'restart',
+    key: 'BURROW_IMMICH_KEY', group: 'photos', kind: 'secret', applies: 'live', reconnect: 'photos',
     label: 'Immich API key', help: 'From Immich: Account settings → API keys.',
   },
   {
@@ -349,6 +362,20 @@ function nets(text: string, def: SettingDef): string {
 }
 
 /** Any of the three shapes the code reads, normalised to one JSON object of entity → room name. */
+/**
+ * A list of module ids, written sorted and comma-separated. Only the shape is
+ * checked here (this file cannot see the module registry); the desk's save
+ * also checks each id names a registered module (`admin-settings.ts`), and a
+ * restored or environment value naming a module that is gone is ignored.
+ */
+function features(text: string, def: Pick<SettingDef, 'label'>): string {
+  const ids = text.split(/[\s,]+/).filter((id) => id !== '').map((id) => id.toLowerCase());
+  for (const id of ids) {
+    if (!FEATURE_ID.test(id)) throw badRequest(`${def.label}: "${id}" is not a feature name`);
+  }
+  return [...new Set(ids)].sort().join(',');
+}
+
 export function speakers(text: string, def: Pick<SettingDef, 'label'>): string {
   const pairs: [string, string][] = [];
   const add = (rawId: unknown, rawLabel: unknown) => {
@@ -453,6 +480,8 @@ export function normalizeSetting(def: SettingDef, raw: unknown): string {
       return nets(text, def);
     case 'speakers':
       return speakers(text, def);
+    case 'features':
+      return features(text, def);
     case 'username': {
       const value = text.toLowerCase();
       if (value.length > 40 || !USERNAME.test(value)) throw badRequest(`${def.label} must look like a username (mia or mia.smith)`);
