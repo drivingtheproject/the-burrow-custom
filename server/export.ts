@@ -49,6 +49,8 @@ export function collectExport(db: DB, mods = MODULES, priorDir?: string): Export
         // above is always the real name; the called word never replaces it.
         (u.pronoun === 'him' ? `<!-- pronoun: him -->\n` : '') +
         (u.called !== null ? `<!-- called: ${commentJson(u.called)} -->\n` : '') +
+        // The house admin (core 014): a comment, so older readers keep it a plain Keeper.
+        (u.house_admin === 1 ? `<!-- house-admin: 1 -->\n` : '') +
         (u.role === 'guest'
           ? `- standing: guest\n- access: ${familyGrants(listGrants(db, u.id)).join(', ') || '—'}\n`
           : '') +

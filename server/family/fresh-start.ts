@@ -14,7 +14,7 @@
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { openDb, type DB } from '../db.ts';
-import { createUser, getUser, hashSecret, type Actor } from '../auth.ts';
+import { createUser, getUser, hashSecret, isHouseAdmin, type Actor } from '../auth.ts';
 import { audit } from '../audit.ts';
 import { actorRef } from '../actor.ts';
 import { badRequest, conflict, forbidden } from '../lib/http.ts';
@@ -91,10 +91,15 @@ function checkRoster(keeper: ReturnType<typeof getUser> & {}, raw: unknown): Fre
   // dates, glyphs, and that no two people make the same name or username.
   const scratch = openDb(':memory:', allMigrations());
   try {
-    createUser(scratch, {
-      name: keeper.name, username: keeper.username ?? '', role: 'admin', auth_kind: 'password', glyph: keeper.glyph,
-      birthday: keeper.birthday, blurb: keeper.blurb, pronoun: keeper.pronoun, called: keeper.called,
-    });
+    // The house admin is carried across the reseed on its own, never written into the roster.
+    if (isHouseAdmin(keeper)) {
+      createUser(scratch, { name: keeper.name, username: keeper.username ?? '', role: 'admin', auth_kind: 'password', glyph: keeper.glyph });
+    } else {
+      createUser(scratch, {
+        name: keeper.name, username: keeper.username ?? '', role: 'admin', auth_kind: 'password', glyph: keeper.glyph,
+        birthday: keeper.birthday, blurb: keeper.blurb, pronoun: keeper.pronoun, called: keeper.called,
+      });
+    }
     members.forEach((m, index) => {
       try {
         createUser(scratch, {
@@ -125,9 +130,11 @@ export async function requestFreshStart(db: DB, actor: Actor, input: unknown): P
   const demo = body.demo;
   if (demo !== undefined && demo !== 'on' && demo !== 'off') throw badRequest('demo is on or off');
 
-  // Passwords for everyone new; the Keeper keeps theirs.
+  // Passwords for everyone new; the Keeper keeps theirs. The house admin keeps its own through
+  // the reseed itself (reset-family carries it), so it is neither in the roster nor re-hashed here.
+  const asHouseAdmin = isHouseAdmin(keeper);
   const passwords = members.map((m) => ({ name: m.name.trim(), username: m.username.trim().toLowerCase(), password: passphrase() }));
-  const secrets: Record<string, string> = { [keeper.username]: keeper.secret_hash };
+  const secrets: Record<string, string> = asHouseAdmin ? {} : { [keeper.username]: keeper.secret_hash };
   for (const entry of passwords) secrets[entry.username] = await hashSecret(entry.password);
   const pins: Record<string, string> = {};
   for (const m of members) if (m.pin) pins[m.username.trim().toLowerCase()] = await Bun.password.hash(m.pin);
@@ -138,10 +145,10 @@ export async function requestFreshStart(db: DB, actor: Actor, input: unknown): P
     dailyTitle: current.dailyTitle,
     coinName: current.coinName,
     members: [
-      {
+      ...(asHouseAdmin ? [] : [{
         name: keeper.name, username: keeper.username, role: 'admin', glyph: keeper.glyph, birthday: keeper.birthday,
         blurb: keeper.blurb ?? '', sort: 1, deck: true, pronoun: keeper.pronoun, ...(keeper.called ? { called: keeper.called } : {}),
-      },
+      }]),
       ...members.map((m, index) => ({
         name: m.name.trim(), username: m.username.trim().toLowerCase(), role: m.role, glyph: m.glyph, birthday: m.birthday ?? null,
         blurb: '', sort: (index + 2) * 10, deck: true, ...(m.pronoun ? { pronoun: m.pronoun } : {}),
@@ -164,8 +171,8 @@ export async function requestFreshStart(db: DB, actor: Actor, input: unknown): P
   db.transaction(() => {
     if (demo) writeStored(db, SETTING_BY_KEY.get('BURROW_DEMO_MODE')!, demo, actorRef(actor), at);
     audit(db, actor, 'admin.fresh-start.request', null, {
-      people: members.length + 1,
-      keepers: members.filter((m) => m.role === 'admin').length + 1,
+      people: members.length + (asHouseAdmin ? 0 : 1),
+      keepers: members.filter((m) => m.role === 'admin').length + (asHouseAdmin ? 0 : 1),
       pins: Object.keys(pins).length,
       ...(demo ? { demo } : {}),
     });

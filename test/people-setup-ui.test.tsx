@@ -76,7 +76,7 @@ describe('the M3 screens render', () => {
       initialOptions: { decks: [], speakers: [], coin_name: 'Smith Stars', suggested_password: 'acorn-river-maple-flint-1234' },
     }));
     expect(html).toContain('Who are they?');
-    for (const words of ['1 · Who', '2 · Sign-in', '3 · At the wall', '4 · Check', 'A grown-up keeper', 'A family member', 'A guest']) {
+    for (const words of ['1 · Who', '2 · Sign-in', '3 · At the wall', '4 · Check', 'A parent', 'A child', 'A guest']) {
       expect(html).toContain(words);
     }
     expect(html).toContain('aria-current="step"');

@@ -67,7 +67,7 @@ export function family(db: DB) {
     role: string;
     username: string;
   }, [
-  ]>("SELECT id,name,glyph,role,username FROM users WHERE role <> 'guest' AND disabled_at IS NULL ORDER BY sort,name").all();
+  ]>("SELECT id,name,glyph,role,username FROM users WHERE role <> 'guest' AND house_admin = 0 AND disabled_at IS NULL ORDER BY sort,name").all();
 }
 export function person(db: DB, id: unknown): string {
   if (typeof id !== 'string' || !family(db).some(p => p.id === id))

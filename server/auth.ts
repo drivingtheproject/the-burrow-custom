@@ -111,7 +111,19 @@ export type User = {
   pronoun: Pronoun;
   /** The word the children call this person by (Dad, Mom); render-only, through the name seam. */
   called: string | null;
+  /** 1 for the house admin (core 014): a Keeper who is not one of the family. Absent on rows read before it. */
+  house_admin?: number;
 };
+
+/** Is this the house admin, the setup account that no family surface lists? */
+export function isHouseAdmin(user: Pick<User, 'house_admin'> | null | undefined): boolean {
+  return user?.house_admin === 1;
+}
+
+/** One of the family: not a guest, not the house admin. Every roster the family sees uses this. */
+export function isFamilyMember(user: Pick<User, 'role' | 'house_admin'>): boolean {
+  return user.role !== 'guest' && user.house_admin !== 1;
+}
 
 export type Actor =
   | { kind: 'user'; user: User; scopes: string[]; via?: { id: string; name: string } }

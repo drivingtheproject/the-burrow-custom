@@ -578,9 +578,11 @@ function PeopleRoster({
   return people.map((person) => {
     const disabled = person.disabled_at !== null;
     const state = disabled ? 'disabled' : person.locked ? 'locked' : 'ready';
-    const detail = person.role === 'guest'
-      ? `${person.grants.length} ${person.grants.length === 1 ? 'room' : 'rooms'}`
-      : person.role === 'admin' ? 'keeper' : 'member';
+    const detail = person.house_admin
+      ? 'admin account · not shown to the family'
+      : person.role === 'guest'
+        ? `${person.grants.length} ${person.grants.length === 1 ? 'room' : 'rooms'}`
+        : person.role === 'admin' ? 'keeper' : 'member';
     return (
       <button
         className="ad-person"
@@ -826,8 +828,11 @@ function PeopleArea() {
 
   const editingPerson = people?.find((person) => person.id === editingId) ?? null;
   const edit = editingPerson ? shownFields(editFields, formFrom(editingPerson)) : null;
-  const familyPeople = people?.filter((person) => person.role !== 'guest') ?? null;
+  // The admin account is not one of the family: it has its own line below the family (simple setup).
+  const familyPeople = people?.filter((person) => person.role !== 'guest' && !person.house_admin) ?? null;
   const guests = people?.filter((person) => person.role === 'guest') ?? null;
+  const adminAccount = people?.filter((person) => person.house_admin) ?? [];
+  const lastSort = Math.max(0, ...(people ?? []).filter((person) => !person.house_admin).map((person) => person.sort));
   const modules = guestModuleOptions(scopeOptions);
 
   if (secretFlow?.step === 'revealed') {
@@ -884,7 +889,7 @@ function PeopleArea() {
 
       {wizard ? (
         <AddPersonWizard
-          nextSort={Math.max(0, ...(people ?? []).map((person) => person.sort)) + 10}
+          nextSort={lastSort + 10}
           guestModules={modules}
           onCancel={() => setWizard(false)}
           onDone={(person) => {
@@ -900,10 +905,16 @@ function PeopleArea() {
           people={familyPeople}
           pending={pending}
           editingId={editingId}
-          empty="Nobody lives here yet."
+          empty="Nobody lives here yet. Add the parents and the children with Add a person."
           onOpen={openEdit}
         />
       </div>
+
+      {adminAccount.length ? (
+        <div className="card ad-card ad-roster ad-admin-account" aria-label="The admin account">
+          <PeopleRoster people={adminAccount} pending={pending} editingId={editingId} empty="" onOpen={openEdit} />
+        </div>
+      ) : null}
 
       <section className="card ad-card ad-guest-section" aria-labelledby="ad-guests-heading">
         <div className="ad-guest-head">
@@ -919,7 +930,6 @@ function PeopleArea() {
             onClick={() => {
               if (pendingRef.current) return;
               editGeneration.current += 1;
-              const lastSort = Math.max(0, ...(people ?? []).map((person) => person.sort));
               setAdding(blankGuest(lastSort + 10));
               setEditingId(null);
               setEditFields(null);
@@ -968,7 +978,7 @@ function PeopleArea() {
             value={edit}
             onChange={changeEdit}
             includeSecret={false}
-            guest={editingPerson.role === 'guest'}
+            guest={editingPerson.role === 'guest' || editingPerson.house_admin === true}
           />
           {editingPerson.role === 'guest' ? (
             <GuestAccessFields
@@ -1019,7 +1029,7 @@ function PeopleArea() {
         </form>
       ) : null}
 
-      {editingPerson && edit ? (
+      {editingPerson && edit && !editingPerson.house_admin ? (
         <div className="card ad-card">
           <RemovePerson
             person={editingPerson}

@@ -12,6 +12,7 @@ import {
   seed,
 } from '../server/seed.ts';
 import { now } from '../server/lib/ids.ts';
+import { ensureHouseAdmin, houseAdmin, houseIsEmpty } from '../server/family/house-admin.ts';
 
 export type ResetFamilyOptions = {
   configPath?: string;
@@ -98,10 +99,15 @@ export async function resetFamily(
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   let backupPath: string | null = null;
 
+  // The house admin outlives a reseed: same id, name and password (simple setup).
+  let houseAdminRow: ReturnType<typeof houseAdmin> = null;
+  let wasEmpty = true;
   if (existsSync(dbPath)) {
     const db = new Database(dbPath);
     let activityCount = 0;
     try {
+      houseAdminRow = houseAdmin(db);
+      wasEmpty = !db.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'users'").get() || houseIsEmpty(db);
       activityCount = countActivityRows(db);
       if (activityCount > 0 && !confirmedYes) {
         throw new Error(
@@ -136,6 +142,9 @@ export async function resetFamily(
     try {
       seed(db);
       const issued = await issueSecrets(db);
+      // The admin carried over, or made now: admin / admin123 only where nobody lived before,
+      // never on a house that already had people (a Keeper sets its password at the desk).
+      await ensureHouseAdmin(db, { carry: houseAdminRow, defaultPassword: wasEmpty });
       const credentialsPath = initialCredentialsPath(dbPath);
       const branding = readBranding(usedConfigPath);
       const config = readFamilyConfig(usedConfigPath);

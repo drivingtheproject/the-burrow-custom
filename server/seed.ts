@@ -12,6 +12,7 @@ import {
 import { did, now, slugify } from './lib/ids.ts';
 import { setSecret } from './auth.ts';
 import { seedTasks } from './modules/tasks/seed.ts';
+import { ensureHouseAdmin } from './family/house-admin.ts';
 
 function repoRoot(): string {
   return resolve(import.meta.dir, '..');
@@ -49,6 +50,11 @@ export function resolveFamilyConfigPath(): string {
 
 export function familyConfigPath(): string {
   return resolveFamilyConfigPath();
+}
+
+/** Is there a roster written for this house (not the tracked demo family)? */
+export function hasHouseRoster(): boolean {
+  return resolve(resolveFamilyConfigPath()) !== resolve(join(import.meta.dir, '../data/family.json'));
 }
 
 const VERSES = join(repoRoot(), 'data', 'family-verses.md');
@@ -220,8 +226,7 @@ export function parseCatechism(markdown: string): { heading: string; body: strin
   return out;
 }
 
-export function seedContent(db: DB): { verses: number; catechism: number } {
-  const members = readFamilyConfig().members;
+export function seedContent(db: DB, members: readonly SeedUser[] = readFamilyConfig().members): { verses: number; catechism: number } {
   const verseDeck = upsertDeck(
     db,
     'Family Verses',
@@ -372,16 +377,25 @@ if (import.meta.main) {
     process.exit(0);
   }
 
-  const members = readFamilyConfig().members;
-  const counts = seed(db);
-  const issued = await issueSecrets(db);
+  // Simple setup: a brand-new house is the admin account and the shared content,
+  // nobody else. The family is added at the Keeper's Desk. A roster written for
+  // this house (family.local.json, BURROW_FAMILY_CONFIG) is still seeded as
+  // before, and `--demo` seeds the demo family from data/family.json.
+  const demo = process.argv.includes('--demo');
+  if (demo) process.env.BURROW_FAMILY_CONFIG = join(repoRoot(), 'data', 'family.json');
+  const roster = demo || hasHouseRoster();
+  const members = roster ? readFamilyConfig().members : [];
+  const counts = roster ? seed(db) : seedContent(db, []);
+  const issued = roster ? await issueSecrets(db) : [];
+  const admin = await ensureHouseAdmin(db, { defaultPassword: true });
 
   console.log(`Seeded ${members.length} people, ${counts.verses} verses, ${counts.catechism} catechism questions.`);
   const cards = db.query<{ n: number }, []>('SELECT COUNT(*) AS n FROM cards').get()?.n ?? 0;
   const states = db.query<{ n: number }, []>('SELECT COUNT(*) AS n FROM review_state').get()?.n ?? 0;
   console.log(`${cards} shared cards → ${states} personal review states.`);
 
-  if (issued.length) {
+  // With no roster there is nothing else to hand out: the admin's first password is the documented one.
+  if (roster && issued.length) {
     const credentialsPath = initialCredentialsPath(dbPath);
     const body =
       `The Burrow — first-run sign-ins, generated ${now()}\n\n` +
@@ -395,7 +409,13 @@ if (import.meta.main) {
     console.log(
       `\nIssued ${issued.length} sign-ins → ${credentialsPath} (mode 600, gitignored)\n`,
     );
-  } else {
+  } else if (roster) {
     console.log('\nEveryone already has a sign-in; left untouched.');
+  }
+  if (admin.password) {
+    console.log(
+      `\nSign in as "${admin.user.username}" with the password "${admin.password}", open the Keeper's Desk,\n` +
+        `and add the family under People. Change the admin password there too.`,
+    );
   }
 }

@@ -21,7 +21,7 @@ export const MATURE_DAYS = 21;
 
 export function studyPanel(db: DB, at: Date) {
   // guests: filtered by helper: the wall panel's family roster, named through namePeople for the bare wall
-  const people = namePeople(db, db.query<{ id: string; name: string; glyph: string }, []>("SELECT id,name,glyph FROM users WHERE role <> 'guest' AND disabled_at IS NULL AND EXISTS (SELECT 1 FROM scriptorium_deck_members m WHERE m.user_id = users.id) ORDER BY sort,name").all(), null);
+  const people = namePeople(db, db.query<{ id: string; name: string; glyph: string }, []>("SELECT id,name,glyph FROM users WHERE role <> 'guest' AND house_admin = 0 AND disabled_at IS NULL AND EXISTS (SELECT 1 FROM scriptorium_deck_members m WHERE m.user_id = users.id) ORDER BY sort,name").all(), null);
   const clock = { now: at.getTime(), zone: tz() };
   const today = dayOf(at.getTime(), tz());
   return people.map((p) => {

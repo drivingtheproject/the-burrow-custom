@@ -18,7 +18,7 @@
  */
 import { rmSync } from 'node:fs';
 import type { DB } from './db.ts';
-import { listUsers, type Actor } from './auth.ts';
+import { isFamilyMember, listUsers, type Actor } from './auth.ts';
 import { audit } from './audit.ts';
 import { collectExport } from './export.ts';
 import { badRequest, conflict, matchPath, notFound } from './lib/http.ts';
@@ -73,9 +73,9 @@ export function buildConfigBundle(db: DB, at = new Date()): ConfigBundle {
     house: readBranding().houseName,
     settings: Object.fromEntries(stored.filter((row) => !row.secret && row.value !== null).map((row) => [row.key, row.value!])),
     secrets_not_included: stored.filter((row) => row.secret).map((row) => row.key),
-    // The family only: the voice assistant and other guests are made by the desk's own buttons.
+    // The family only: the voice assistant, other guests and the house admin are made by the desk itself.
     family: listUsers(db)
-      .filter((user) => user.role !== 'guest' && !user.disabled_at)
+      .filter((user) => isFamilyMember(user) && !user.disabled_at)
       .map((user) => ({
         name: user.name,
         username: user.username ?? '',
@@ -215,7 +215,7 @@ export function previewConfigBundle(db: DB, raw: unknown): BundlePreview {
     return { key: area, label: name, status: before === after ? 'same' : 'change', before: before ?? null, after };
   });
 
-  const here = listUsers(db).filter((user) => user.role !== 'guest' && !user.disabled_at);
+  const here = listUsers(db).filter((user) => isFamilyMember(user) && !user.disabled_at);
   const hereNames = new Set(here.map((user) => (user.username ?? '').toLowerCase()));
   const bundleNames = new Set(read.family.map((person) => person.username));
   const lines = [...settings, ...rooms, ...areas];

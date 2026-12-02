@@ -16,6 +16,7 @@ import {
   getUser,
   hasScope,
   isAdmin,
+  isFamilyMember,
   keeperByProxy,
   listUsers,
   login,
@@ -255,7 +256,11 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
     );
     audit(db, { kind: 'user', user, scopes: [] }, 'session.login', user.id, {});
     return json(
-      { id: user.id, name: user.name, username: user.username, glyph: user.glyph, role: user.role },
+      {
+        id: user.id, name: user.name, username: user.username, glyph: user.glyph, role: user.role,
+        // The house admin lands on the Keeper's Desk, not on a family Today it is not part of.
+        ...(user.house_admin === 1 ? { house_admin: true as const } : {}),
+      },
       { headers: { 'set-cookie': cookie } },
     );
   }
@@ -353,6 +358,7 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
     return json({
       user: {
         id, name, glyph, role, slug,
+        ...(actor.user.house_admin === 1 ? { house_admin: true as const } : {}),
         ...(studySwitched(db)
           ? (role === 'guest' ? {} : { remembrall: 'decks' as const })
           : ankiMark(db, id) === 'off' ? {} : { anki: ankiMark(db, id) }),
@@ -547,7 +553,7 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
     // child's roster names Dad and Mom (Phase 48). The called word and the
     // pronoun stay server-side; the roster's shape is unchanged.
     return json(
-      namePeople(db, listUsers(db).filter((user) => user.role !== 'guest'), actorPerson(actor))
+      namePeople(db, listUsers(db).filter(isFamilyMember), actorPerson(actor))
         .map(({ secret_hash: _drop, pronoun: _pronoun, called: _called, ...rest }) => rest),
     );
   }

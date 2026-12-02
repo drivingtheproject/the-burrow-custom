@@ -134,7 +134,7 @@ function wallPeople(db: DB): WallPerson[] {
   // guests: filtered by helper: SQL role clause, and every name handed out goes through namePeople for the bare wall
   const family = db
     .query<{ id: string; name: string; role: string }, []>(
-      "SELECT id, name, role FROM users WHERE role <> 'guest' AND disabled_at IS NULL ORDER BY sort, name",
+      "SELECT id, name, role FROM users WHERE role <> 'guest' AND house_admin = 0 AND disabled_at IS NULL ORDER BY sort, name",
     )
     .all();
   return namePeople(db, family, '')

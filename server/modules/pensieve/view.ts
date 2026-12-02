@@ -634,7 +634,7 @@ export function mappingView(db: DB) {
   }
   const users = db.query<{ id: string; name: string }, []>(
     // guests: Keeper-only route: mappingView serves only the admin /mapping route, so a parent reads real names
-    "SELECT id, name FROM users WHERE disabled_at IS NULL AND role <> 'guest' ORDER BY sort, name",
+    "SELECT id, name FROM users WHERE disabled_at IS NULL AND role <> 'guest' AND house_admin = 0 ORDER BY sort, name",
   ).all();
   return { people, users };
 }

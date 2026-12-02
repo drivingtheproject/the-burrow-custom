@@ -9,6 +9,7 @@
 
 import { getUser, keeperPerson } from '../../actor.ts';
 import type { DB } from '../../db.ts';
+import { isFamilyMember } from '../../auth.ts';
 import { forbidden } from '../../lib/http.ts';
 import { nameFor } from '../../lib/guests.ts';
 import { completeFolder, fileText, folderEntries } from '../../lib/restore.ts';
@@ -25,7 +26,7 @@ export function mappingRows(db: DB): MappingRow[] {
 export function familyPerson(db: DB, id: unknown): { id: string; name: string } | null {
   if (typeof id !== 'string') return null;
   const user = getUser(db, id);
-  return user && !user.disabled_at && user.role !== 'guest' ? { id: user.id, name: user.name } : null;
+  return user && !user.disabled_at && isFamilyMember(user) ? { id: user.id, name: user.name } : null;
 }
 
 /** Immich person id → the Burrow name to show this viewer (the one name seam), for every live mapping. */
@@ -33,7 +34,7 @@ export function mappedNames(db: DB, viewerId: string | null): Map<string, string
   const rows = db.query<{ person_id: string; user_id: string; name: string }, []>(
     // guests: filtered by helper: a guest is never a mapping target; nameFor names each person for the viewer
     `SELECT p.person_id, p.user_id, u.name FROM pensieve_people p JOIN users u ON u.id = p.user_id
-      WHERE u.disabled_at IS NULL AND u.role <> 'guest'`,
+      WHERE u.disabled_at IS NULL AND u.role <> 'guest' AND u.house_admin = 0`,
   ).all();
   return new Map(rows.map((row) => [row.person_id, nameFor(db, row.user_id, row.name, viewerId)]));
 }
@@ -43,7 +44,7 @@ export function mappedUsers(db: DB): Map<string, string> {
   const rows = db.query<{ person_id: string; user_id: string }, []>(
     // guests: already filters guests: SQL role clause; a guest is never a mapping target
     `SELECT p.person_id, p.user_id FROM pensieve_people p JOIN users u ON u.id = p.user_id
-      WHERE u.disabled_at IS NULL AND u.role <> 'guest'`,
+      WHERE u.disabled_at IS NULL AND u.role <> 'guest' AND u.house_admin = 0`,
   ).all();
   return new Map(rows.map((row) => [row.person_id, row.user_id]));
 }
