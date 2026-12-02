@@ -1,7 +1,17 @@
-import { createApp } from './app.ts';
-import { installShutdownGuard } from './lib/shutdown.ts';
-import { startModules } from './modules/index.ts';
-import { requestTimeoutSeconds } from './lib/request-timeout.ts';
+// The Keeper's Desk settings come first (Setup, M1): they are laid over
+// `process.env` before any other file of the app is imported, so a module that
+// reads its configuration at import time, or when its lane starts, sees what
+// the Keeper saved. Everything else is imported afterwards, on purpose.
+import { defaultDbPath } from './db.ts';
+import { preloadLine, preloadSettings } from './settings/boot.ts';
+
+const settingsLine = preloadLine(preloadSettings(defaultDbPath()));
+if (settingsLine) console.log(settingsLine);
+
+const { createApp } = await import('./app.ts');
+const { installShutdownGuard } = await import('./lib/shutdown.ts');
+const { startModules } = await import('./modules/index.ts');
+const { requestTimeoutSeconds } = await import('./lib/request-timeout.ts');
 
 const PORT = Number(process.env.BURROW_PORT ?? process.env.PORT ?? 7780);
 const TRUST = process.env.BURROW_TRUST_PROXY === '1';

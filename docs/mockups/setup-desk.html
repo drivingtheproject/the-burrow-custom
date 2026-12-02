@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup · The Keeper's Desk · Setup (M0)</title>
+<style>
+/* ============================================================
+   Tokens copied from design/tokens.css (structural + BASE theme).
+   Everything below the token block uses var() only.
+   ============================================================ */
+:root {
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 24px; --sp-6: 32px; --sp-7: 48px;
+  --page-gutter: 16px; --card-padding: 16px; --section-gap: 16px;
+  --type-caption: 11px; --type-meta: 12px; --tap-target: 44px;
+  --side-width: 236px; --frame-width: 1040px;
+  --radius: 4px; --radius-sm: 3px; --radius-pill: 999px; --border: 2px;
+  --display: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --body:    'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --track: .26em;
+  --motion-fast: 90ms; --motion-base: 120ms; --ease-out: cubic-bezier(0.25, 0.8, 0.25, 1);
+
+  --bg: #0d3b39; --bg-2: #0a302e;
+  --surface: #f8f0de; --surface-2: #f0e4c9; --surface-3: #e6d5b2;
+  --line: #c9a227; --line-soft: #d9c48f;
+  --ink: #1c2a29; --ink-2: #5c5340; --ink-3: #7a6f56;
+  --on-bg: #f8f0de; --on-bg-2: #dcc99a; --on-bg-3: #b7a679;
+  --on-accent: #e8b93f; --on-ok: #8fd0a8;
+  --accent: #8e2b2b; --accent-ink: #8e2b2b; --accent-2: #0f4c4a;
+  --gold: #b8912a; --gold-ink: #735614;
+  --disabled-bg: #e6d5b2; --disabled-ink: #5c5340; --disabled-line: #735614;
+  --glow: rgba(201,162,39,.22);
+  --shadow: 5px 5px 0 rgba(12,44,42,.45);
+  --shadow-sm: 2px 2px 0 rgba(12,44,42,.45);
+  --backdrop: rgba(13,59,57,.78);
+}
+
+/* ---------------- mockup chrome (not part of the design) ---------------- */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background-color: var(--bg-2); color: var(--on-bg); font-family: var(--body); }
+.mk-bar {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center;
+  padding: 10px 14px; background-color: var(--bg); border-bottom: 1px solid var(--on-bg-3);
+  font: 12px/1.3 var(--display); letter-spacing: .08em;
+}
+.mk-bar b { color: var(--on-accent); font-weight: 400; letter-spacing: .2em; text-transform: uppercase; font-size: 11px; }
+.mk-group { display: flex; gap: 4px; align-items: center; }
+.mk-group > span { color: var(--on-bg-3); text-transform: uppercase; font-size: 10px; letter-spacing: .2em; margin-right: 4px; }
+.mk-group button {
+  min-height: 32px; padding: 6px 10px; cursor: pointer;
+  background-color: transparent; color: var(--on-bg-2);
+  border: 1px solid var(--on-bg-3); border-radius: var(--radius-sm);
+  font: inherit;
+}
+.mk-group button[aria-pressed='true'] { background-color: var(--surface); color: var(--accent-ink); border-color: var(--line); }
+.mk-note { width: 100%; margin: 0; color: var(--on-bg-3); font: 12px/1.4 var(--body); letter-spacing: normal; }
+.mk-stage { padding: 18px; display: flex; justify-content: center; }
+.mk-frame-wrap { transform-origin: top center; }
+.mk-frame {
+  position: relative; overflow: auto; overflow-x: clip;
+  border: 1px solid var(--on-bg-3); border-radius: 14px;
+  background-color: var(--bg);
+  box-shadow: 0 0 0 6px var(--bg-2), 0 0 0 7px var(--on-bg-3);
+}
+.mk-frame[data-view='phone'] { width: 390px; height: 844px; }
+.mk-frame[data-view='desktop'] { width: 1280px; height: 800px; border-radius: 6px; }
+.mk-size { text-align: center; color: var(--on-bg-3); font: 11px var(--display); letter-spacing: .2em; margin: 8px 0 0; text-transform: uppercase; }
+
+/* ---------------- the app ground ---------------- */
+.app { position: relative; min-height: 100%; color: var(--ink); overflow-x: clip; }
+.app::after {
+  content: ''; position: absolute; left: 50%; top: -14%; width: 150%; height: 56%;
+  transform: translateX(-50%); pointer-events: none;
+  background: radial-gradient(ellipse at 50% 0%, var(--glow) 0%, transparent 68%);
+}
+.shell { position: relative; z-index: 1; }
+.shell[data-view='desktop'] { display: grid; grid-template-columns: var(--side-width) minmax(0, 1fr); min-height: 800px; }
+.side {
+  display: none; padding: 22px 16px; border-right: 1px solid var(--on-bg-3);
+}
+.shell[data-view='desktop'] .side { display: block; }
+.side .wordmark { font-size: 18px; text-align: left; }
+.side nav { display: grid; gap: 2px; margin-top: 22px; }
+.side a {
+  display: flex; gap: 10px; align-items: center; min-height: 40px; padding: 8px 10px;
+  color: var(--on-bg-2); text-decoration: none; border-radius: var(--radius-sm); font-size: 15px;
+}
+.side a[aria-current='page'] { background-color: var(--surface); color: var(--accent-ink); }
+.side a[aria-current='page'] span:last-child { text-decoration: underline; text-underline-offset: .2em; }
+.phonebar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 16px; border-bottom: 1px solid var(--on-bg-3); color: var(--on-bg);
+  font: 13px var(--display); letter-spacing: .2em; text-transform: uppercase;
+}
+.shell[data-view='desktop'] .phonebar { display: none; }
+.phonebar .menu { min-width: 44px; min-height: 44px; display: grid; place-items: center; border: 1px solid var(--on-bg-3); border-radius: var(--radius-sm); }
+
+.masthead { text-align: center; padding: 22px 16px 12px; }
+.wordmark { font-family: var(--display); font-size: 22px; letter-spacing: var(--track); text-transform: uppercase; font-weight: 400; margin: 0; color: var(--on-bg); }
+.wordmark .drop { color: var(--gold); }
+.subline { font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: var(--on-bg-3); margin: 6px 0 0; text-wrap: balance; }
+.rule { position: relative; height: 5px; margin: 12px auto 0; max-width: 78%; }
+.rule::before, .rule::after { content: ''; position: absolute; left: 0; right: 0; height: 1px; }
+.rule::before { top: 0; background: var(--on-bg-3); opacity: .45; }
+.rule::after { bottom: 0; background: var(--gold); opacity: .6; }
+.label { font-family: var(--display); font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: var(--on-bg-3); margin: 0 0 8px; }
+
+/* ---------------- the desk (mirrors client/src/app.css .ad-*) ---------------- */
+.ad-page { padding: 0 var(--page-gutter) var(--sp-5); color: var(--on-bg); max-width: var(--frame-width); margin: 0 auto; }
+.ad-areas {
+  display: flex; min-width: 0; overflow-x: auto; gap: 8px; margin: 6px auto 20px;
+  padding-bottom: var(--sp-2); border-bottom: 1px solid var(--on-bg-3); scroll-snap-type: x mandatory;
+}
+.ad-area {
+  flex: 0 0 calc((100% - 8px) / 2); scroll-snap-align: start; min-height: 62px; padding: 10px 9px;
+  background-color: transparent; border: 1px solid var(--on-bg-3); border-radius: var(--radius-sm);
+  color: var(--on-bg-2); font-family: var(--display); text-align: left; cursor: pointer;
+}
+.shell[data-view='desktop'] .ad-area { flex-basis: 132px; }
+.ad-area span { display: block; font-size: 12px; letter-spacing: .04em; white-space: nowrap; }
+.ad-area small { display: block; margin-top: 4px; color: var(--on-bg-3); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; line-height: 1.3; }
+.ad-area[aria-pressed='true'] { background-color: var(--surface); border-color: var(--line); color: var(--accent-ink); text-decoration: underline; text-underline-offset: .2em; }
+.ad-area[aria-pressed='true'] small { color: var(--ink-2); }
+.ad-area .new { color: var(--on-accent); }
+.ad-area[aria-pressed='true'] .new { color: var(--accent-ink); }
+
+.ad-section { display: grid; min-width: 0; gap: 14px; }
+.ad-section-head { display: grid; gap: var(--sp-1); padding: 0 2px 2px; }
+.ad-section-head .label { margin-bottom: 0; }
+.ad-section-head h1 { margin: 0; color: var(--on-bg); font-family: var(--display); font-size: clamp(20px, 5vw, 30px); font-weight: 400; }
+.ad-section-head p { margin: 0; color: var(--on-bg-2); font-size: 14px; line-height: 1.45; }
+
+.card {
+  position: relative; padding: var(--card-padding);
+  background-color: var(--surface); background-image: linear-gradient(180deg, var(--surface), var(--surface-2));
+  border: var(--border) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.ad-card { display: grid; min-width: 0; gap: 14px; color: var(--ink); }
+.ad-card h2 { margin: 0; color: var(--ink); font-family: var(--display); font-size: 19px; font-weight: 400; }
+.ad-card .eyebrow { margin: 0; color: var(--ink-2); font: 11px var(--display); letter-spacing: .2em; text-transform: uppercase; }
+.ad-card p { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.5; }
+.ad-card-title { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+
+.ad-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.shell[data-view='desktop'] .ad-fields.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ad-field { display: grid; gap: 5px; min-width: 0; color: var(--ink-2); font-family: var(--display); font-size: 11px; letter-spacing: .13em; text-transform: uppercase; }
+.ad-field-wide { grid-column: 1 / -1; }
+.ad-field > small, .ad-field .help { font: 12px/1.5 var(--body); letter-spacing: normal; text-transform: none; color: var(--ink-2); }
+.ad-field input, .ad-field select {
+  width: 100%; min-height: 44px; padding: 9px 10px;
+  background-color: var(--surface-2); border: 1px solid var(--line-soft); border-radius: var(--radius-sm);
+  color: var(--ink); font-family: var(--body); font-size: 16px; letter-spacing: normal; text-transform: none;
+}
+.ad-field input::placeholder { color: var(--ink-2); opacity: 1; font-style: italic; }
+.ad-field input:disabled, .ad-field select:disabled { background-color: var(--disabled-bg); color: var(--disabled-ink); border-style: dashed; border-color: var(--disabled-line); }
+.field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+/* blocks nested in a field label keep sentence case */
+.ad-field :is(.secret, .chips, .checks, .roles, .pass) { font-family: var(--body); font-size: 14px; letter-spacing: normal; text-transform: none; }
+
+.ad-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ad-button {
+  min-height: 44px; padding: 10px 13px; cursor: pointer;
+  background-color: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm);
+  color: var(--ink-2); font-family: var(--display); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; line-height: 1.3;
+}
+.ad-button:disabled { cursor: default; background-color: var(--disabled-bg); color: var(--disabled-ink); border: 1px dashed var(--disabled-line); }
+.ad-button-primary {
+  min-height: var(--tap-target); padding: var(--sp-3) var(--sp-4); cursor: pointer;
+  border: 1px solid var(--accent); border-radius: var(--radius-sm); background-color: var(--accent); color: var(--surface);
+  font: 600 13px/1.3 var(--display); letter-spacing: .12em; text-transform: uppercase;
+}
+.linkish { color: var(--accent-ink); text-decoration: underline; text-underline-offset: .2em; font-size: 13px; background: none; border: 0; padding: 0; cursor: pointer; font-family: var(--body); min-height: 32px; }
+
+/* status words: meaning never rides on colour alone (CODING_STANDARDS.md) */
+.ad-state {
+  flex: 0 0 auto; display: inline-flex; gap: 5px; align-items: center;
+  padding: 4px 8px; border: 1px solid var(--line-soft); border-radius: var(--radius-pill);
+  color: var(--ink-2); font-family: var(--display); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap;
+}
+.ad-state[data-tone='ok'] { border-color: var(--accent-2); color: var(--accent-2); }
+.ad-state[data-tone='warn'] { border-color: var(--accent); color: var(--accent-ink); }
+.ad-state[data-tone='demo'] { border-style: dashed; }
+.src {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: var(--radius-pill);
+  background-color: var(--surface-3); color: var(--ink-2); font: 11px var(--display); letter-spacing: .1em; text-transform: uppercase;
+}
+.src[data-src='admin'] { background-color: transparent; border: 1px solid var(--line); }
+.src[data-src='restart'] { background-color: transparent; border: 1px dashed var(--accent); color: var(--accent-ink); }
+
+/* the connection list */
+.conn-list { padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.conn {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; min-height: 64px; padding: 10px var(--card-padding);
+  background-color: transparent; border: 0; border-bottom: 1px solid var(--line-soft); color: var(--ink);
+  font-family: var(--body); text-align: left; cursor: pointer;
+}
+.conn:last-child { border-bottom: 0; }
+.conn[aria-current='true'] { background-color: var(--surface-3); }
+.conn[aria-current='true'] strong { color: var(--accent-ink); text-decoration: underline; text-underline-offset: .2em; }
+.conn-glyph { display: grid; width: 38px; height: 38px; flex: 0 0 auto; place-items: center; background-color: var(--surface-3); border: 1px solid var(--line-soft); border-radius: 50%; font-size: 18px; }
+.conn-copy { min-width: 0; flex: 1; }
+.conn-copy strong { display: block; color: var(--ink); font: 400 15px var(--display); }
+.conn-copy small { display: block; margin-top: 3px; color: var(--ink-2); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.setup-grid { display: grid; gap: 14px; }
+.shell[data-view='desktop'] .setup-grid { grid-template-columns: 370px minmax(0, 1fr); align-items: start; }
+
+/* restart banner: on the ground, so it takes the --on-* scale */
+.restart {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 14px; border: 1px dashed var(--on-accent); border-radius: var(--radius-sm); color: var(--on-bg);
+}
+.restart p { margin: 0; font-size: 14px; line-height: 1.45; }
+.restart p b { color: var(--on-accent); font-weight: 400; font-family: var(--display); letter-spacing: .12em; text-transform: uppercase; font-size: 11px; display: block; margin-bottom: 2px; }
+.restart .ad-button { background-color: transparent; color: var(--on-bg); border-color: var(--on-bg-3); }
+
+/* secrets: write-only */
+.secret { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line-soft); border-radius: var(--radius-sm); background-color: var(--surface-2); }
+.secret-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--ink); font-size: 15px; }
+.secret-line .dots { letter-spacing: .2em; color: var(--ink-2); }
+
+.test-result { display: grid; gap: 4px; padding: 10px 12px; border-left: 3px solid var(--accent-2); background-color: var(--surface-2); }
+.test-result[data-tone='warn'] { border-left-color: var(--accent); }
+.test-result strong { font: 400 14px var(--display); color: var(--ink); }
+.test-result span { font-size: 13px; color: var(--ink-2); line-height: 1.45; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; gap: 6px; align-items: center; min-height: 36px; padding: 6px 10px; border: 1px solid var(--line-soft); border-radius: var(--radius-pill); background-color: var(--surface-2); font-size: 13px; color: var(--ink); }
+.chip small { color: var(--ink-2); font-size: 11px; }
+
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.switch span { font: 15px var(--body); letter-spacing: normal; text-transform: none; color: var(--ink); }
+.switch button {
+  min-width: 84px; min-height: 40px; padding: 6px 12px; border-radius: var(--radius-pill);
+  border: 1px solid var(--line); background-color: var(--surface-2); color: var(--ink-2);
+  font: 12px var(--display); letter-spacing: .12em; text-transform: uppercase; cursor: pointer;
+}
+.switch button[aria-pressed='true'] { background-color: var(--accent-2); border-color: var(--accent-2); color: var(--surface); }
+
+.divider { height: 1px; background-color: var(--line-soft); border: 0; margin: 2px 0; }
+.hint-ok { color: var(--accent-2); font-size: 13px; }
+.hint-warn { color: var(--accent-ink); font-size: 13px; }
+
+/* wizard */
+.steps { display: flex; gap: 6px; flex-wrap: wrap; }
+.step-pill { padding: 4px 9px; border-radius: var(--radius-pill); border: 1px solid var(--line-soft); font: 11px var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
+.step-pill[aria-current='step'] { border-color: var(--accent); color: var(--accent-ink); text-decoration: underline; text-underline-offset: .2em; }
+.step-pill[data-done='true']::before { content: '✓ '; }
+.glyphs { display: flex; flex-wrap: wrap; gap: 6px; }
+.glyphs button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line-soft); background-color: var(--surface-2); font-size: 20px; cursor: pointer; }
+.glyphs button[aria-pressed='true'] { border: 2px solid var(--accent); background-color: var(--surface-3); }
+.roles { display: grid; gap: 8px; }
+.shell[data-view='desktop'] .roles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.role { display: grid; gap: 4px; padding: 10px 12px; text-align: left; border: 1px solid var(--line-soft); border-radius: var(--radius-sm); background-color: var(--surface-2); cursor: pointer; color: var(--ink); font-family: var(--body); min-height: 64px; }
+.role strong { font: 400 15px var(--display); }
+.role small { color: var(--ink-2); font-size: 12px; line-height: 1.4; }
+.role[aria-pressed='true'] { border: 2px solid var(--accent); background-color: var(--surface-3); }
+.role[aria-pressed='true'] strong::before { content: '● '; color: var(--accent-ink); }
+.pass { font: 18px var(--display); letter-spacing: .04em; color: var(--ink); padding: 10px 12px; border: 1px dashed var(--gold-ink); border-radius: var(--radius-sm); background-color: var(--surface-2); word-break: break-all; }
+.checks { display: grid; gap: 6px; }
+.checks label { display: flex; gap: 10px; align-items: center; min-height: 40px; font: 15px var(--body); letter-spacing: normal; text-transform: none; color: var(--ink); }
+.checks input { width: 22px; height: 22px; min-height: 0; accent-color: var(--accent-2); }
+.review { display: grid; gap: 0; margin: 0; }
+.review div { display: grid; grid-template-columns: 130px 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); font-size: 14px; }
+.review dt { color: var(--ink-2); font: 11px var(--display); letter-spacing: .13em; text-transform: uppercase; padding-top: 3px; }
+.review dd { margin: 0; color: var(--ink); }
+.back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--on-bg-2); font: 12px var(--display); letter-spacing: .14em; text-transform: uppercase; background: none; border: 0; cursor: pointer; padding: 0; }
+.shell[data-view='desktop'] .back.phone-only { display: none; }
+</style>
+</head>
+<body>
+<div class="mk-bar" role="toolbar" aria-label="Mockup controls">
+  <b>Mockup · Setup (M0)</b>
+  <div class="mk-group" data-key="view"><span>View</span>
+    <button data-val="phone">Phone 390×844</button><button data-val="desktop">Desktop 1280×800</button></div>
+  <div class="mk-group" data-key="screen"><span>Screen</span>
+    <button data-val="hub">Setup hub</button><button data-val="house">House</button><button data-val="ha">Home Assistant</button><button data-val="member">Add a person</button></div>
+  <div class="mk-group" data-key="state"><span>State</span>
+    <button data-val="fullest">Fullest</button><button data-val="empty">Empty (fresh install)</button></div>
+  <p class="mk-note">Not wired to anything. This is the layout, words and states to approve before React (AGENTS.md §4). Buttons inside the frame switch screens and wizard steps.</p>
+</div>
+
+<div class="mk-stage"><div class="mk-frame-wrap" id="wrap">
+  <div class="mk-frame" id="frame"><div class="app"><div class="shell" id="shell"></div></div></div>
+  <p class="mk-size" id="size"></p>
+</div></div>
+
+<script>
+const params = new URLSearchParams(location.search);
+const ui = {
+  view: params.get('view') || 'phone',
+  screen: params.get('screen') || 'hub',
+  state: params.get('state') || 'fullest',
+  conn: 'ha',
+  step: 1,
+};
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const CONNECTIONS = {
+  fullest: [
+    { id: 'house', glyph: '🏠', title: 'House & branding', note: 'The Smith House · Europe/Berlin', tone: 'set', word: 'Set' },
+    { id: 'ha', glyph: '🕯', title: 'Home Assistant', note: 'homeassistant.local · 214 devices', tone: 'ok', word: 'Connected' },
+    { id: 'ma', glyph: '🎵', title: 'Music Assistant', note: 'Spotify · 6 speakers', tone: 'ok', word: 'Connected' },
+    { id: 'photos', glyph: '📷', title: 'Photos (Immich)', note: 'Could not reach immich.local:2283', tone: 'warn', word: 'Needs a look' },
+    { id: 'cal', glyph: '📅', title: 'Google Calendar', note: 'Family + work feeds', tone: 'env', word: 'From .env' },
+    { id: 'ai', glyph: '✒', title: 'AI helpers', note: 'Anthropic key saved', tone: 'ok', word: 'Ready' },
+    { id: 'voice', glyph: '🦉', title: 'Voice (Pat)', note: 'Answers as pat', tone: 'ok', word: 'Ready' },
+    { id: 'net', glyph: '🛡', title: 'Network & server', note: 'Wall writes from private networks', tone: 'set', word: 'Set' },
+  ],
+  empty: [
+    { id: 'house', glyph: '🏠', title: 'House & branding', note: 'The Burrow · from family.json', tone: 'demo', word: 'Defaults' },
+    { id: 'ha', glyph: '🕯', title: 'Home Assistant', note: 'Using the demo house', tone: 'demo', word: 'Demo' },
+    { id: 'ma', glyph: '🎵', title: 'Music Assistant', note: 'Using demo speakers', tone: 'demo', word: 'Demo' },
+    { id: 'photos', glyph: '📷', title: 'Photos (Immich)', note: 'Using sample photos', tone: 'demo', word: 'Demo' },
+    { id: 'cal', glyph: '📅', title: 'Google Calendar', note: 'Using the demo calendar', tone: 'demo', word: 'Demo' },
+    { id: 'ai', glyph: '✒', title: 'AI helpers', note: 'No keys saved', tone: 'demo', word: 'Off' },
+    { id: 'voice', glyph: '🦉', title: 'Voice (Pat)', note: 'Not set up', tone: 'demo', word: 'Off' },
+    { id: 'net', glyph: '🛡', title: 'Network & server', note: 'Wall writes from this computer only', tone: 'demo', word: 'Defaults' },
+  ],
+};
+
+function state(tone, word) {
+  const icon = { ok: '✓', warn: '!', env: '⚙', set: '✓', demo: '○' }[tone] || '';
+  return `<span class="ad-state" data-tone="${tone}"><span aria-hidden="true">${icon}</span>${esc(word)}</span>`;
+}
+function src(kind) {
+  const words = { admin: 'Set here', env: 'From .env', default: 'Default', restart: 'Applies after restart' };
+  return `<span class="src" data-src="${kind}">${words[kind]}</span>`;
+}
+
+function chrome(inner) {
+  const nav = [['🏠', 'Home'], ['📅', 'Calendar'], ['✅', 'Tasks'], ['🛒', 'Groceries'], ['🦉', 'The Owlery'], ['🗺', 'The Map'], ['🎵', 'Music'], ['🖼', 'The kitchen wall'], ['🗝', 'Keeper']];
+  const house = ui.state === 'fullest' ? 'The Smith House' : 'The Burrow';
+  return `
+  <aside class="side"><p class="wordmark">${house === 'The Burrow' ? 'The <span class="drop">Burrow</span>' : esc(house)}</p>
+    <nav>${nav.map(([g, l]) => `<a href="#" ${l === 'Keeper' ? 'aria-current="page"' : ''}><span aria-hidden="true">${g}</span><span>${l}</span></a>`).join('')}</nav></aside>
+  <div>
+    <div class="phonebar"><span>${esc(house)}</span><span class="menu" aria-label="Menu">☰</span></div>
+    <main class="ad-page">
+      <header class="masthead"><h1 class="wordmark">The Keeper's Desk</h1><p class="subline">run the family without opening a shell</p><div class="rule"></div></header>
+      <nav class="ad-areas" aria-label="Keeper's Desk areas">
+        ${[['Setup', 'house & connections', true], ['People & secrets', 'who lives here'], ['The Remembrall', 'schedules & shelves'], ['The Map', 'rooms & live marks'], ['Music', 'home speakers'], ['Tasks', 'family lists and habits']]
+          .map(([l, n, on]) => `<button class="ad-area" type="button" aria-pressed="${on ? 'true' : 'false'}"><span>${l}${on ? ' <em class="new">· new</em>' : ''}</span><small>${n}</small></button>`).join('')}
+      </nav>
+      ${inner}
+    </main>
+  </div>`;
+}
+
+function restartBanner() {
+  if (ui.state !== 'fullest') return '';
+  return `<div class="restart" role="status">
+    <p><b>Waiting for a restart</b>1 change applies when The Burrow restarts: Timezone.</p>
+    <button class="ad-button" type="button">Restart now</button>
+  </div>`;
+}
+
+function connList() {
+  return `<div class="card conn-list" role="list">
+    ${CONNECTIONS[ui.state].map((c) => `
+      <button class="conn" role="listitem" type="button" data-go-conn="${c.id}" aria-current="${ui.view === 'desktop' && ui.screen !== 'hub' && c.id === (ui.screen === 'house' ? 'house' : 'ha') ? 'true' : 'false'}">
+        <span class="conn-glyph" aria-hidden="true">${c.glyph}</span>
+        <span class="conn-copy"><strong>${esc(c.title)}</strong><small>${esc(c.note)}</small></span>
+        ${state(c.tone, c.word)}
+      </button>`).join('')}
+  </div>`;
+}
+
+function hub() {
+  const full = ui.state === 'fullest';
+  const intro = `<header class="ad-section-head"><p class="label">Setup</p><h1>House &amp; connections</h1>
+    <p>${full ? 'Everything that used to live in .env and family.json. Changes save to The Burrow and apply at once unless they say otherwise.' : 'Nothing is connected yet, so every card on the wall uses its demo stand-in. Connect what you have; leave the rest on demo.'}</p></header>`;
+  const detailHint = ui.view === 'desktop'
+    ? `<div class="card ad-card"><p class="eyebrow">Pick a connection</p><p>Choose one on the left to see its settings, test it, or put it back to its .env value.</p></div>`
+    : '';
+  return `<section class="ad-section">${intro}${restartBanner()}
+    <div class="setup-grid">${connList()}${detailHint}</div></section>`;
+}
+
+function backLink() {
+  return `<button class="back phone-only" type="button" data-go="hub">‹ All connections</button>`;
+}
+
+function houseDetail() {
+  const full = ui.state === 'fullest';
+  const field = (label, value, placeholder, source, help, extra = '') => `
+    <label class="ad-field"><span class="field-head">${label}${source}</span>
+      <input value="${esc(value)}" placeholder="${esc(placeholder)}">${help ? `<small>${help}</small>` : ''}${extra}</label>`;
+  return `<div class="card ad-card">
+    <div class="ad-card-title"><div><p class="eyebrow">House &amp; branding</p><h2>What the house is called</h2></div>${full ? state('set', 'Set') : state('demo', 'Defaults')}</div>
+    <div class="ad-fields two">
+      ${field('House name', full ? 'The Smith House' : '', 'The Burrow', src(full ? 'admin' : 'default'), 'Top of every page and the wall header.')}
+      ${field('Newspaper title', full ? 'The Daily Smith' : '', 'The Daily Burrow', src(full ? 'admin' : 'default'), 'The moving-photo front page.')}
+      ${field('Reward coin name', full ? 'Smith Stars' : '', 'Burrow Koin', src(full ? 'admin' : 'default'), 'What the kids earn for jobs.')}
+      <label class="ad-field"><span class="field-head">Timezone${full ? src('restart') : src('default')}</span>
+        <select>${full ? '<option>Europe/Berlin</option>' : '<option>Server clock (Europe/Berlin)</option>'}<option>America/Chicago</option><option>Asia/Kolkata</option></select>
+        <small>Decides when the family day turns over.${full ? ' Was America/Chicago until the restart.' : ''}</small></label>
+    </div>
+    <hr class="divider">
+    <div class="switch"><span>Demo stand-ins for anything not connected</span><button type="button" aria-pressed="${full ? 'false' : 'true'}">${full ? 'Off' : 'On'}</button></div>
+    <p>${full ? 'Off: a card with nothing connected says so instead of showing sample data.' : 'On: the wall shows sample events, photos and a sample house until you connect your own.'}</p>
+    <div class="ad-actions"><button class="ad-button-primary" type="button">Save house</button>${full ? '<button class="linkish" type="button">Put all back to family.json</button>' : ''}</div>
+  </div>`;
+}
+
+function haDetail() {
+  const full = ui.state === 'fullest';
+  const secret = full
+    ? `<div class="secret"><div class="secret-line"><span class="dots" aria-hidden="true">••••••••</span><span>Saved · ends in <b>9f3c</b></span>${src('admin')}</div>
+        <div class="ad-actions"><button class="ad-button" type="button">Replace token</button><button class="linkish" type="button">Remove</button></div></div>`
+    : `<label class="ad-field"><span class="field-head">Long-lived access token${src('default')}</span>
+        <input type="password" placeholder="Paste it from your HA profile → Security"><small>Saved encrypted. You will never see it here again, only its last four characters.</small></label>`;
+  const result = full
+    ? `<div class="test-result" role="status"><strong>✓ Connected · Home Assistant 2026.11.3</strong><span>214 entities: 38 lights, 12 media players, 9 scripts, 1 weather. Tested 2 minutes ago.</span></div>`
+    : `<div class="test-result" data-tone="warn" role="status"><strong>○ Using the demo house</strong><span>The Map, the weather and the speakers show sample data until a URL and token are saved.</span></div>`;
+  const pick = (label, value, source, help, options = []) => `
+    <label class="ad-field"><span class="field-head">${label}${source}</span>
+      <select ${full ? '' : 'disabled'}>${full ? [value, ...options].map((o) => `<option>${esc(o)}</option>`).join('') : '<option>Connect first</option>'}</select>
+      ${help ? `<small>${help}</small>` : ''}</label>`;
+  return `<div class="card ad-card">
+    <div class="ad-card-title"><div><p class="eyebrow">Home Assistant</p><h2>Lights, weather, speakers and scripts</h2></div>${full ? state('ok', 'Connected') : state('demo', 'Demo')}</div>
+    <div class="ad-fields">
+      <label class="ad-field"><span class="field-head">Address${full ? src('admin') : src('default')}</span>
+        <input value="${full ? 'http://homeassistant.local:8123' : ''}" placeholder="http://homeassistant.local:8123"></label>
+      ${full ? `<div class="ad-field"><span class="field-head">Long-lived access token</span>${secret}</div>` : secret}
+    </div>
+    ${result}
+    <div class="ad-actions"><button class="ad-button-primary" type="button">Save &amp; reconnect</button><button class="ad-button" type="button" ${full ? '' : 'disabled'}>Test connection</button></div>
+    <hr class="divider">
+    <p class="eyebrow">What The Burrow uses</p>
+    <div class="ad-fields two">
+      ${pick('Weather', 'weather.forecast_home', src('env'), 'From .env today. <button class="linkish" type="button">Override here</button>', ['weather.openweathermap'])}
+      ${pick('Zone Mode script', 'script.zone_mode', src('admin'), 'Runs when the kids start a chore timer.', ['script.dinner_bell', 'script.goodnight'])}
+      ${pick('Dinner bell script', 'script.dinner_bell', src('admin'), '', ['script.zone_mode'])}
+      ${pick('Owl post sound', 'Nothing — stay quiet', src('default'), 'Plays when a letter arrives.', ['script.owl_hoot'])}
+    </div>
+    <div class="switch"><span>Lock the TV during Zone Mode</span><button type="button" aria-pressed="false" ${full ? '' : 'disabled'}>Off</button></div>
+    <div class="ad-field"><span class="field-head">Speakers on the Music card${full ? src('admin') : src('default')}</span>
+      ${full ? `<div class="chips">${[['Kitchen', 'kitchen_sonos'], ['Living Room', 'living_room'], ['Dining Room', 'dining'], ['Study', 'study_era100'], ['Kids Room', 'kids_room'], ['Patio', 'patio']].map(([r, e]) => `<span class="chip">${r} <small>media_player.${e}</small></span>`).join('')}<button class="ad-button" type="button">Choose…</button></div>`
+        : '<small>Pick speakers after connecting. Until then the Music card shows six demo rooms.</small>'}</div>
+    <div class="ad-actions"><button class="ad-button" type="button" ${full ? '' : 'disabled'}>Bring devices onto the Map →</button></div>
+  </div>`;
+}
+
+function detail() {
+  const body = ui.screen === 'house' ? houseDetail() : haDetail();
+  if (ui.view === 'desktop') {
+    return `<section class="ad-section"><header class="ad-section-head"><p class="label">Setup</p><h1>House &amp; connections</h1></header>${restartBanner()}
+      <div class="setup-grid">${connList()}${body}</div></section>`;
+  }
+  return `<section class="ad-section">${backLink()}${restartBanner()}${body}</section>`;
+}
+
+function wizard() {
+  const full = ui.state === 'fullest';
+  const s = ui.step;
+  const names = ['Who', 'Sign-in', 'At the wall', 'Check'];
+  const pills = names.map((n, i) => `<span class="step-pill" ${i + 1 === s ? 'aria-current="step"' : ''} data-done="${i + 1 < s}">${i + 1} · ${n}</span>`).join('');
+  let body = '';
+  if (s === 1) {
+    body = `<div class="ad-fields two">
+        <label class="ad-field"><span>Name</span><input value="${full ? 'Mia' : ''}" placeholder="First name"></label>
+        <label class="ad-field"><span>Username</span><input value="${full ? 'mia' : ''}" placeholder="made from the name"><small>Lower case, like mia or mia.smith.</small></label>
+        <label class="ad-field"><span>Birthday</span><input type="date" value="${full ? '2017-03-09' : ''}"><small>Optional. Adds a birthday countdown.</small></label>
+        <label class="ad-field"><span>The kids call them</span><input value="" placeholder="${full ? 'only for grown-ups' : 'Mama, Papa'}" ${full ? 'disabled' : ''}></label>
+      </div>
+      <div class="ad-field"><span>Picture on the wall</span><div class="glyphs">${['🦊', '🦡', '🐈', '🐝', '🦉', '🐢', '🌻', '🚀'].map((g, i) => `<button type="button" aria-pressed="${full && i === 6}" aria-label="${g}">${g}</button>`).join('')}</div></div>
+      <div class="ad-field"><span>They are</span><div class="roles">
+        <button class="role" type="button" aria-pressed="false"><strong>A grown-up keeper</strong><small>Can open this desk, set PINs and approve rewards.</small></button>
+        <button class="role" type="button" aria-pressed="${full}"><strong>A family member</strong><small>Their own tasks, decks and letters. No desk.</small></button>
+        <button class="role" type="button" aria-pressed="false"><strong>A guest</strong><small>Grandparents, a sitter: only the parts you allow.</small></button>
+      </div></div>`;
+  } else if (s === 2) {
+    body = `<p>Every person signs in on a phone or laptop with a password. The wall uses a PIN instead (next step).</p>
+      <div class="ad-actions"><button class="ad-button" type="button" aria-pressed="true">Make one for me</button><button class="ad-button" type="button">I'll type one</button></div>
+      <div class="ad-field"><span>Mia's first password · shown this once</span><div class="pass">${full ? 'sunflower-copper-maple-river-4821' : '—'}</div><small>Write it down or hand it over now. The Burrow keeps only a hash.</small></div>`;
+  } else if (s === 3) {
+    body = `<div class="ad-fields two">
+        <label class="ad-field"><span>Wall PIN</span><input inputmode="numeric" maxlength="4" value="${full ? '••••' : ''}" placeholder="4 digits"><small>Used at the kitchen wall for tasks and the shop.</small></label>
+        <label class="ad-field"><span>Home speaker</span><select><option>${full ? 'Kids Room' : 'None yet'}</option><option>Kitchen</option></select><small>Where "play my music" goes.</small></label>
+      </div>
+      <div class="switch"><span>Earns ${full ? 'Smith Stars' : 'Burrow Koin'} for jobs</span><button type="button" aria-pressed="${full}">${full ? 'Yes' : 'No'}</button></div>
+      <div class="ad-field"><span>Remembrall decks</span><div class="checks">
+        <label><input type="checkbox" ${full ? 'checked' : ''}> Family Verses</label>
+        <label><input type="checkbox"> Catechism</label>
+        <label><input type="checkbox" ${full ? 'checked' : ''}> Times tables</label></div></div>`;
+  } else {
+    body = `<dl class="review">
+        <div><dt>Name</dt><dd>${full ? '🌻 Mia (mia)' : '—'}</dd></div>
+        <div><dt>They are</dt><dd>${full ? 'A family member' : '—'}</dd></div>
+        <div><dt>Birthday</dt><dd>${full ? '9 March 2017 · countdown on' : '—'}</dd></div>
+        <div><dt>Password</dt><dd>${full ? 'Made for you · shown once' : '—'}</dd></div>
+        <div><dt>At the wall</dt><dd>${full ? 'PIN set · earns Smith Stars · Kids Room speaker' : '—'}</dd></div>
+        <div><dt>Decks</dt><dd>${full ? 'Family Verses, Times tables' : '—'}</dd></div></dl>
+      <p>Nothing is created until you press the button. If any part fails, nothing is kept.</p>`;
+  }
+  const nav = `<div class="ad-actions">
+      ${s > 1 ? '<button class="ad-button" type="button" data-step="-1">Back</button>' : '<button class="ad-button" type="button">Cancel</button>'}
+      <button class="ad-button-primary" type="button" data-step="${s < 4 ? '1' : '0'}">${s < 4 ? 'Next' : 'Add Mia to the house'}</button></div>`;
+  return `<section class="ad-section">
+    <header class="ad-section-head"><p class="label">People &amp; secrets</p><h1>Add a person</h1>
+      <p>One place for everything a new person needs: today this is spread over the desk, the wall settings and three other screens.</p></header>
+    <div class="card ad-card"><div class="steps">${pills}</div><h2>${['Who are they?', 'How they sign in', 'At the kitchen wall', 'Check and add'][s - 1]}</h2>${body}${nav}</div>
+  </section>`;
+}
+
+function render() {
+  const shell = document.getElementById('shell');
+  const frame = document.getElementById('frame');
+  shell.dataset.view = ui.view;
+  frame.dataset.view = ui.view;
+  const inner = ui.screen === 'hub' ? hub() : ui.screen === 'member' ? wizard() : detail();
+  shell.innerHTML = chrome(inner);
+  document.getElementById('size').textContent = ui.view === 'phone' ? '390 × 844 · phone' : '1280 × 800 · desktop portal';
+  document.querySelectorAll('.mk-group').forEach((g) => {
+    g.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(ui[g.dataset.key] === b.dataset.val)));
+  });
+  const next = new URLSearchParams({ view: ui.view, screen: ui.screen, state: ui.state });
+  history.replaceState(null, '', `?${next}`);
+  fit();
+}
+
+function fit() {
+  const wrap = document.getElementById('wrap');
+  const width = ui.view === 'phone' ? 404 : 1294;
+  const scale = Math.min(1, (window.innerWidth - 36) / width);
+  wrap.style.transform = `scale(${scale})`;
+  wrap.style.height = scale < 1 ? `${(ui.view === 'phone' ? 900 : 856) * scale}px` : '';
+}
+
+document.querySelector('.mk-bar').addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-val]');
+  if (!button) return;
+  const key = button.parentElement.dataset.key;
+  ui[key] = button.dataset.val;
+  if (key === 'screen') ui.step = 1;
+  render();
+});
+
+document.getElementById('shell').addEventListener('click', (event) => {
+  const conn = event.target.closest('[data-go-conn]');
+  if (conn) {
+    const id = conn.dataset.goConn;
+    ui.screen = id === 'house' ? 'house' : 'ha';
+    render();
+    return;
+  }
+  const go = event.target.closest('[data-go]');
+  if (go) { ui.screen = go.dataset.go; render(); return; }
+  const step = event.target.closest('[data-step]');
+  if (step) {
+    const delta = Number(step.dataset.step);
+    ui.step = delta === 0 ? 1 : Math.min(4, Math.max(1, ui.step + delta));
+    render();
+    return;
+  }
+  const pressable = event.target.closest('.switch button, .role, .glyphs button');
+  if (pressable) {
+    if (pressable.matches('.role, .glyphs button')) {
+      pressable.parentElement.querySelectorAll('[aria-pressed]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+      pressable.setAttribute('aria-pressed', 'true');
+    } else {
+      const on = pressable.getAttribute('aria-pressed') !== 'true';
+      pressable.setAttribute('aria-pressed', String(on));
+      pressable.textContent = on ? 'On' : 'Off';
+    }
+  }
+});
+
+window.addEventListener('resize', fit);
+render();
+</script>
+</body>
+</html>

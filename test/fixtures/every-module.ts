@@ -34,6 +34,7 @@ export function populateEveryModule(db: DB, exportDir: string): void {
   populateTasks(db);
   populateMap(db);
   populateCalendarWall(db);
+  populateSettings(db);
 }
 
 const AT = '2026-09-01T10:00:00.000Z';
@@ -191,4 +192,11 @@ function populateMap(db: DB): void {
     `INSERT INTO map_spells (entity_id, display_name, glyph, sort, cast_by) VALUES (?, ?, ?, ?, ?)`,
   ).run('scene.zz_fixture_spell', 'Zz Fixture Spell', '✦', 0, 'all');
   db.query('INSERT INTO map_dog_sightings (room, at) VALUES (?, ?)').run('kitchen', '2026-08-03T18:30:00.000Z');
+}
+
+/** Two of the Keeper's Desk's plain settings (Setup, M1), so the round trip carries settings.json. */
+function populateSettings(db: DB): void {
+  const insert = db.query('INSERT INTO settings (key, value, updated_at, updated_by) VALUES (?, ?, ?, ?)');
+  insert.run('BURROW_HOUSE_NAME', 'The Fixture House', AT, `user:${userId('Alex')}`);
+  insert.run('BURROW_MUSIC_SPEAKERS', '{"media_player.fixture_kitchen":"Kitchen"}', AT, `user:${userId('Alex')}`);
 }

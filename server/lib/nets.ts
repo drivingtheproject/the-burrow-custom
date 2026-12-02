@@ -70,6 +70,12 @@ function net(entry: string): Net | null {
   return { base: (base & mask) >>> 0, mask };
 }
 
+/** Whether one comma-separated entry of `BURROW_WALL_NETS` is something `inNets` understands. */
+export function isNetEntry(entry: string): boolean {
+  const token = entry.trim().toLowerCase();
+  return token === 'private' || token === 'lan' || net(token) !== null;
+}
+
 /** True when `ip` is inside one of the networks `setting` names (`private`/`lan` matches RFC1918 ranges). */
 export function inNets(ip: string, setting: string | undefined): boolean {
   const effective = wallNets(setting);
