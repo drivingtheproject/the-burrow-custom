@@ -13,6 +13,7 @@
  */
 
 import type { DB } from '../../db.ts';
+import { featureOn } from '../../features.ts';
 import {
   anyConfigured,
   feedConfig,
@@ -441,6 +442,8 @@ export function startCalendar(db: DB): void {
   }
 
   const run = () => {
+    // Turned off at the Keeper's Desk: no call to Google until it is on again (M6).
+    if (!featureOn('calendar')) return;
     void tick(db, Date.now())
       .then((outcomes) => outcomes.forEach(logOutcome))
       .catch(() => console.error('The Calendar tick failed'));

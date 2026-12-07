@@ -36,6 +36,7 @@ import { readBranding } from './seed.ts';
 import { hasUntrustedProxyHeader, inNets } from './lib/nets.ts';
 import { houseTimeZone } from './modules/calendar/time.ts';
 import { isDemoMode, isMapDemo, withRequestDemoMode } from './demo/index.ts';
+import { featureOn, liveOnly } from './features.ts';
 
 /**
  * EVERY module that can put a media id in its own tables, and its verdict on
@@ -63,6 +64,17 @@ import { namePeople } from './lib/guests.ts';
 import { encodeStatic } from './lib/static-encoding.ts';
 import type { BurrowModule, Ctx, SeasonCtx } from './module.ts';
 
+/**
+ * The menu addresses of the features the house turned off, so the client can
+ * send an old bookmark home instead of opening a screen whose API is gone.
+ * Absent while every feature is on.
+ */
+function offHrefs(): { off_hrefs?: string[] } {
+  const live = new Set(liveOnly(MODULES).map((m) => m.id));
+  const off = MODULES.filter((m) => !live.has(m.id)).map((m) => m.nav.href);
+  return off.length > 0 ? { off_hrefs: off } : {};
+}
+
 /** What every surface paints: the season's name and the `data-theme` word. */
 export type HouseSeason = { name: string; theme: string };
 
@@ -81,7 +93,7 @@ const THEME_WORD = /^[a-z][a-z0-9-]{0,39}$/;
 export function houseSeason(
   db: DB,
   viewer: Omit<SeasonCtx, 'db'>,
-  mods: readonly BurrowModule[] = MODULES,
+  mods: readonly BurrowModule[] = liveOnly(MODULES),
 ): HouseSeason {
   for (const m of mods) {
     const answer = m.season?.({ db, ...viewer });
@@ -345,13 +357,14 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
           ? (role === 'guest' ? {} : { remembrall: 'decks' as const })
           : ankiMark(db, id) === 'off' ? {} : { anki: ankiMark(db, id) }),
       },
-      nav: navigation(MODULES, {
+      nav: navigation(liveOnly(MODULES), {
         admin: isAdmin(actor),
         family: role !== 'guest',
         scopes: actor.scopes,
       }),
       season: houseSeason(db, { userId: id, family: role !== 'guest', today: new Date() }),
       branding: readBranding(),
+      ...offHrefs(),
       ...(impersonating ? { impersonating } : {}),
     });
   }
@@ -371,19 +384,21 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
   if (path === '/api/panel' && req.method === 'GET') {
     const today = new Date();
     const blocks: Record<string, unknown> = {};
-    for (const m of MODULES) {
+    // A feature the house turned off has no block: the wall draws what it draws for an absent one (M6).
+    for (const m of liveOnly(MODULES)) {
       if (m.panel) blocks[m.id] = await m.panel({ db, userId: '', today, ip });
     }
     // The wall belongs to the house, not a guest surface: it wears the house season.
     const season = houseSeason(db, { userId: null, family: true, today });
-    return json({ today: today.toISOString(), tz: houseTimeZone(), season, branding: readBranding(), blocks });
+    const off = MODULES.filter((m) => !featureOn(m.id)).map((m) => m.id);
+    return json({ today: today.toISOString(), tz: houseTimeZone(), season, branding: readBranding(), ...(off.length ? { off } : {}), blocks });
   }
 
   if (path.startsWith('/api/panel/m/')) {
     const rest = path.slice('/api/panel/m/'.length);
     const modId = rest.split('/')[0]!;
     const mod = MODULES.find((m) => m.id === modId);
-    if (!mod?.panelApi) throw notFound('no such panel module');
+    if (!mod?.panelApi || !featureOn(mod.id)) throw notFound('no such panel module');
     let subPath = '/' + rest.slice(modId.length).replace(/^\//, '');
     let panelBody = body;
     if (isDemoMode() && modId === 'owlery' && req.method === 'POST' && subPath === '/note') {
@@ -473,7 +488,7 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
     const today = new Date();
     const seenAs = actor.kind === 'user' && actor.via !== undefined;
     const widgets: Record<string, unknown> = {};
-    for (const m of MODULES) {
+    for (const m of liveOnly(MODULES)) {
       if (m.parentsOnly && !isAdmin(actor) && !keeperByProxy(db, actor, m.id)) continue;
       if (hasScope(actor, `${m.id}:read`)) {
         widgets[m.id] = await m.widget(seenAs ? { db, userId, today, seenAs } : { db, userId, today });
@@ -481,7 +496,7 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
     }
     return json({
       nav: navigation(
-        MODULES,
+        liveOnly(MODULES),
         actor.kind === 'user'
           ? {
               admin: isAdmin(actor),
@@ -505,7 +520,9 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
         // any person's screen — and no signed-in person, Keeper included, can
         // read another's here, so the agent lane gets no broader reach either.
         : agentPerson(db, actor, url.searchParams.get('user'));
-    return json(perchFor(db, userId));
+    const perch = perchFor(db, userId);
+    // Letters the Owlery cannot open while it is off are not rung as waiting (M6).
+    return json(featureOn('owlery') ? perch : { ...perch, letters: 0 });
   }
 
   if (path === '/api/perch/seen' && req.method === 'POST') {
@@ -561,7 +578,8 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
     //
     // Each module answers for its own references and nothing else; `null` is a
     // module abstaining, not a module voting to allow. A hash no module claims
-    // keeps exactly the behaviour it has always had.
+    // keeps exactly the behaviour it has always had. A module the house turned
+    // off still votes (M6): its rows are kept, so its files stay guarded.
     const verdicts = MEDIA_GATES.filter((gate) =>
       MODULES.some(({ id }) => id === gate.module),
     )
@@ -601,7 +619,8 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
     const rest = path.slice('/api/m/'.length);
     const modId = rest.split('/')[0]!;
     const mod = MODULES.find((m) => m.id === modId);
-    if (!mod) throw notFound('no such module');
+    // A feature the house turned off answers exactly as one never installed (M6).
+    if (!mod || !featureOn(mod.id)) throw notFound('no such module');
     // Private modules must not name their scope in a denied response. Keep
     // the route's scope/admin checks and its live handler check below as well.
     if (mod.parentsOnly && !isAdmin(actor) && !keeperByProxy(db, actor, mod.id)) {

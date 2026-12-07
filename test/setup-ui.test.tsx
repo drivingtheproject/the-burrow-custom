@@ -15,6 +15,8 @@ import {
   typedConnection,
   defaultBurrowAddress,
   entitySuggestions,
+  FeaturesField,
+  featuresOffIn,
   GroupEditor,
   HomeAssistantPanel,
   SpeakerChooser,
@@ -27,8 +29,11 @@ import {
   SetupList,
   sourceWords,
   startingValue,
+  switchFeature,
 } from '../client/src/screens/Setup.tsx';
-import { adminViewFromHash } from '../client/src/screens/Admin.tsx';
+import { adminAreas, adminViewFromHash } from '../client/src/screens/Admin.tsx';
+import { WALL_PLACE_FEATURE, WALL_PLACE_IDS, wallPlacesToday } from '../client/src/wall/home/places.ts';
+import { featureOffPath } from '../client/src/App.tsx';
 
 function setting(key: string, group: string, overrides: Partial<SetupSetting> = {}): SetupSetting {
   return {
@@ -343,5 +348,74 @@ describe('the other connections (M5)', () => {
     expect(ready).not.toContain('First save an OAuth client');
     for (const words of ['Connect the family calendar', 'Connect a work calendar', 'Let the wall add events']) expect(ready).toContain(words);
     expect(ready).not.toContain('disabled=""');
+  });
+});
+
+describe('features on and off (M6)', () => {
+  const choices = [
+    { value: 'calendar', label: 'The Calendar', href: '/calendar', note: 'Off hides its screen, its home card and its part of the kitchen wall.' },
+    { value: 'music', label: 'Music', href: '/music', note: 'Off hides its screen, its home card and its part of the kitchen wall.' },
+    { value: 'scriptorium', label: 'The Remembrall', href: '/remembrall', note: 'Off hides its screen and its home card.' },
+    { value: 'tasks', label: 'Tasks', href: '/tasks', note: 'Off hides its screen, its home card and its part of the kitchen wall.' },
+  ];
+  const features = (value: string | null, source: 'default' | 'desk' = value === null ? 'default' : 'desk') =>
+    setting('BURROW_FEATURES_OFF', 'features', {
+      kind: 'features',
+      label: 'Turned off',
+      choices,
+      source,
+      value: value || null,
+      fallback: 'every feature on',
+      ...(source === 'desk' ? { desk: { ...DESK, value: value ?? '', ...(value ? {} : { blank: true as const }) } } : {}),
+    });
+
+  test('the off list is read against the modules the server listed, and written sorted', () => {
+    expect(featuresOffIn('Tasks, music telly', choices)).toEqual(['music', 'tasks']);
+    expect(switchFeature('tasks', choices, 'calendar', false)).toBe('calendar,tasks');
+    expect(switchFeature('calendar,tasks', choices, 'tasks', true)).toBe('calendar');
+    expect(switchFeature('telly,music', choices, 'music', true)).toBe('');
+  });
+
+  test('the list says which features are off, in words', () => {
+    expect(groupNote('features', [features(null)])).toBe('Every feature is on');
+    expect(groupStatus('features', [features(null)]).word).toBe('All on');
+    expect(groupNote('features', [features('music')])).toBe('Music off');
+    expect(groupNote('features', [features('music,tasks')])).toBe('Music and Tasks off');
+    expect(groupNote('features', [features('calendar,music,tasks')])).toBe('3 features off');
+    expect(groupStatus('features', [features('music')]).word).toBe('Set here');
+  });
+
+  test('one ticked box per feature, ticked when on, with the word beside it', () => {
+    const html = renderToStaticMarkup(createElement(FeaturesField, { setting: features('music'), value: 'music', onType: () => {}, onReset: () => {}, busy: false }));
+    expect((html.match(/type="checkbox"/g) ?? []).length).toBe(4);
+    expect((html.match(/checked=""/g) ?? []).length).toBe(3);
+    expect(html).toContain('data-feature="music" data-on="false"');
+    expect(html).toContain('data-feature="tasks" data-on="true"');
+    expect(html).toContain('>Off<');
+    expect(html).toContain('Off hides its screen and its home card.');
+  });
+
+  test("the desk drops the areas of a feature that is off, and only those", () => {
+    const all = adminAreas().map((area) => area.id);
+    expect(adminAreas(['/music', '/map']).map((area) => area.id)).toEqual(all.filter((id) => id !== 'music' && id !== 'map'));
+    expect(adminAreas(['/remembrall']).map((area) => area.id)).not.toContain('memory');
+    expect(adminAreas(['/owlery']).map((area) => area.id)).toEqual(all);
+  });
+
+  test('a wall place whose feature is off is left out, as with its lane off', () => {
+    for (const id of WALL_PLACE_IDS) expect(WALL_PLACE_FEATURE[id], id).toMatch(/^[a-z]+$/);
+    expect(wallPlacesToday(['timer', 'note', 'koin'], undefined, '2026-12-02')).toEqual(['timer', 'note', 'koin']);
+    expect(wallPlacesToday(['timer', 'note', 'koin'], undefined, '2026-12-02', undefined, undefined, null, null, ['owlery', 'map'])).toEqual(['koin']);
+    expect(wallPlacesToday(['timer', 'note', 'koin'], undefined, '2026-12-02', undefined, undefined, null, null, ['tasks'])).toEqual(['timer', 'note']);
+  });
+
+  test('an old bookmark to a feature that is off goes home, and nothing else does', () => {
+    expect(featureOffPath('/music', ['/music'])).toBe(true);
+    expect(featureOffPath('/tasks/family', ['/tasks'])).toBe(true);
+    expect(featureOffPath('/decks/psalms', ['/remembrall'])).toBe(true);
+    expect(featureOffPath('/review', ['/remembrall'])).toBe(true);
+    expect(featureOffPath('/musical', ['/music'])).toBe(false);
+    expect(featureOffPath('/grocery', ['/music', '/tasks'])).toBe(false);
+    expect(featureOffPath('/music', [])).toBe(false);
   });
 });
