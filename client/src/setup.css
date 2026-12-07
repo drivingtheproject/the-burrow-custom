@@ -290,3 +290,6 @@
   .setup-start-steps > li > .ad-button { grid-column: 2; justify-self: start; }
   .setup-start-password { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* the installed version, under the Setup heading (tools/nas-update.sh) */
+.setup-build { margin: 4px 0 0; color: var(--on-bg-2); font: 12px var(--display); letter-spacing: .08em; }
