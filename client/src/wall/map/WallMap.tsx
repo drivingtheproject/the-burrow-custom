@@ -18,6 +18,7 @@
  * sideways, with a Ground Floor / Upstairs switch (ISC-19, WALL_MAP_SIDE_BOX);
  * unfolded, both floors are back upright exactly as before.
  */
+import { StepGlyph } from './steps.tsx';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { MapDevice, MapPanelBlock, MapSpell, MapSpellVerb } from '../../api.ts';
 import { mapSpellVerb } from '../../screens/Map.tsx';
@@ -178,7 +179,6 @@ function Written({ text, start, step }: { text: string; start: number; step: num
 }
 
 const STAR = 'M12 1.5l2.6 7.1 7.4.3-5.8 4.6 2 7.2L12 16.6l-6.2 4.1 2-7.2L2 8.9l7.4-.3z';
-const PRINT = 'M4.5 0.8c1.8 0 3 1.7 3 3.9 0 1.7-.9 2.8-1.6 3.4-.5.5-.9 1-.9 1.9h-1c0-.9-.4-1.4-.9-1.9C2.4 7.5 1.5 6.4 1.5 4.7c0-2.2 1.2-3.9 3-3.9zM3.4 11.2h2.2c.5 0 .9.4.9 1s-.6 2-2 2-2-1.4-2-2 .4-1 .9-1z';
 
 /** The key's candle in each of its three states, told by shape: a flame and rays, a snuffed wick, a dashed outline. */
 function KeyCandle({ state }: { state: 'on' | 'off' | 'na' }) {
@@ -201,8 +201,8 @@ const KEY: { glyph: ReactNode; words: string }[] = [
   {
     glyph: (
       <span className="wall-map-key-prints" aria-hidden="true">
-        <svg viewBox="0 0 9 15" width="13" height="22" style={{ left: 4, top: 4, transform: 'rotate(-10deg)' }}><path d={PRINT} /></svg>
-        <svg viewBox="0 0 9 15" width="13" height="22" style={{ left: 20, top: 16, transform: 'rotate(10deg)' }}><path d={PRINT} /></svg>
+        <span className="wall-map-key-step" style={{ left: 4, top: 4, transform: 'rotate(-10deg)' }}><StepGlyph /></span>
+        <span className="wall-map-key-step" style={{ left: 20, top: 16, transform: 'rotate(10deg)' }}><StepGlyph /></span>
       </span>
     ),
     words: 'someone is about',

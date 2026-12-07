@@ -4,6 +4,7 @@ import type {
   ReactElement,
   Ref,
 } from 'react';
+import { StepGlyph } from '../wall/map/steps.tsx';
 import { useState } from 'react';
 import {
   api,
@@ -17,7 +18,6 @@ import type { AnswerOrder } from '../answer-order.ts';
 import { MAP_PLAN } from '../../../server/modules/map/plan.ts';
 import { MAP_HOUSE_BOX, houseCanvasStyle } from './map-house.ts';
 import {
-  MAP_FOOTPRINT_PATH,
   MAP_POLL_MS,
   MapDogPair,
   MapDeviceGlyph,
@@ -333,7 +333,7 @@ function MiniFloor({
                   className="map-panel-mini-footprint"
                   style={{ '--map-step': index } as MapMiniFootprintPosition}
                 >
-                  <svg viewBox="0 0 9 15"><path d={MAP_FOOTPRINT_PATH} /></svg>
+                  <StepGlyph />
                 </span>
               ))}
             </span>

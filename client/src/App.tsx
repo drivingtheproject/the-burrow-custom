@@ -55,7 +55,7 @@ import { Pensieve } from './screens/Pensieve.tsx';
 import './grocery.css';
 import './calendar.css';
 import { BASE_SEASON, seasonOfTheme, type SeasonPayload } from '../../shared/christmas.ts';
-import { paintTheme } from './theme.ts';
+import { paintOwnPicture, paintTheme } from './theme.ts';
 
 export function seasonFromDocument(): SeasonPayload {
   if (typeof document === 'undefined') return BASE_SEASON;
@@ -266,7 +266,7 @@ export function App() {
   const [sessionReader] = useState(() => makeSessionReader(() => api.session(), s => {
     identify(s.user ? { person: s.impersonating?.real.id ?? s.user.id, viewedAs: s.impersonating?.as.id ?? null, role: s.user.role } : null);
     setMe(s.user); setNav(s.nav ?? []); setImpersonating(s.impersonating); setBranding(s.branding); rememberFeatureOffHrefs(s.off_hrefs);
-    if (s.user) { setSeason(s.season ?? BASE_SEASON); setSeasonHeard(true); }
+    if (s.user) { setSeason(s.season ?? BASE_SEASON); setSeasonHeard(true); paintOwnPicture(s.theme_picture); }
   }));
   const [screenGen, setScreenGen] = useState(0);
   const [signOutFailed, setSignOutFailed] = useState(false);

@@ -18,7 +18,7 @@
 import { badRequest } from '../lib/http.ts';
 import { isNetEntry } from '../lib/nets.ts';
 import { FEATURE_ID } from '../features.ts';
-import { HOUSE_THEMES } from '../../shared/house-themes.ts';
+import { HOUSE_THEME_IDS, HOUSE_THEMES, isHouseTheme } from '../../shared/house-themes.ts';
 
 export type SettingGroupId =
   | 'house'
@@ -59,7 +59,8 @@ export type SettingKind =
   | 'speakers'
   | 'username'
   | 'features'
-  | 'theme';
+  | 'theme'
+  | 'pictures';
 
 export type SettingDef = {
   /** The environment name, and the row's key. */
@@ -127,6 +128,12 @@ export const SETTINGS: readonly SettingDef[] = [
     label: 'House theme',
     help: 'Colours, fonts, box shapes, icons and pictures for every screen and the kitchen wall. Nothing moves; the wall changes on its next refresh.',
     fallback: 'Everyday',
+  },
+  {
+    key: 'BURROW_THEME_PICTURES', group: 'look', kind: 'pictures', applies: 'live',
+    label: 'Your own pictures',
+    help: 'A picture of your own in place of a theme\'s picture beside the greeting, one per theme. Upload it here; it is kept with the family\'s other pictures and travels in the export.',
+    fallback: 'each theme\'s own picture',
   },
 
   // ── features (M6) ──
@@ -389,6 +396,27 @@ function features(text: string, def: Pick<SettingDef, 'label'>): string {
   return [...new Set(ids)].sort().join(',');
 }
 
+const PICTURE_ID = /^[0-9a-f]{64}$/;
+
+/**
+ * The house's own theme pictures: `theme=<sha256 of the picture>` pairs, at
+ * most one per theme, written in the themes' own order. The sha256 is a media
+ * row's id (server/media.ts), so the picture is the family's like any other.
+ */
+export function themePictures(text: string, def: Pick<SettingDef, 'label'>): string {
+  const pairs = new Map<string, string>();
+  for (const item of text.split(/[\s,]+/).filter((each) => each !== '')) {
+    const [rawTheme, rawId, ...rest] = item.split('=');
+    const theme = (rawTheme ?? '').toLowerCase();
+    const id = (rawId ?? '').toLowerCase();
+    if (rest.length || !isHouseTheme(theme)) throw badRequest(`${def.label}: "${item}" does not name a theme`);
+    if (!PICTURE_ID.test(id)) throw badRequest(`${def.label}: the picture for ${theme} is not a picture's id`);
+    if (pairs.has(theme)) throw badRequest(`${def.label}: ${theme} has two pictures`);
+    pairs.set(theme, id);
+  }
+  return HOUSE_THEME_IDS.filter((theme) => pairs.has(theme)).map((theme) => `${theme}=${pairs.get(theme)}`).join(',');
+}
+
 export function speakers(text: string, def: Pick<SettingDef, 'label'>): string {
   const pairs: [string, string][] = [];
   const add = (rawId: unknown, rawLabel: unknown) => {
@@ -496,6 +524,8 @@ export function normalizeSetting(def: SettingDef, raw: unknown): string {
       return speakers(text, def);
     case 'features':
       return features(text, def);
+    case 'pictures':
+      return themePictures(text, def);
     case 'username': {
       const value = text.toLowerCase();
       if (value.length > 40 || !USERNAME.test(value)) throw badRequest(`${def.label} must look like a username (mia or mia.smith)`);

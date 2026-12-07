@@ -115,6 +115,8 @@ export type SessionPayload = {
   nav?: NavItem[];
   /** The house season and this person's theme in it; signed in only (D-season). */
   season?: SeasonPayload;
+  /** The house's own picture for the theme on screen (a media id), when the Keeper gave it one. */
+  theme_picture?: string | null;
   branding?: HouseBranding;
   /** The menu addresses of features the house turned off (Setup, M6); absent while all are on. */
   off_hrefs?: string[];
@@ -2389,7 +2391,7 @@ export type AdminOverview = Progress & {
 
 /** The Keeper's Desk · Setup: one setting as `GET /api/admin/settings` answers it (server/admin-settings.ts). */
 export type SetupSettingKind =
-  | 'text' | 'url' | 'secret' | 'choice' | 'whole' | 'entity' | 'timezone' | 'nets' | 'speakers' | 'username' | 'features' | 'theme';
+  | 'text' | 'url' | 'secret' | 'choice' | 'whole' | 'entity' | 'timezone' | 'nets' | 'speakers' | 'username' | 'features' | 'theme' | 'pictures';
 export type SetupSettingSource = 'desk' | 'env' | 'default';
 export type SetupSetting = {
   key: string;
@@ -4210,6 +4212,14 @@ export const api = {
   adminCalendarFinish: (url: string) =>
     call<CalendarConnected>('/api/admin/connect/calendar/finish', { method: 'POST', body: JSON.stringify({ url }) }),
   adminSettings: () => call<SetupSettings>('/api/admin/settings'),
+  /** Give a theme the house's own picture, or (null) put the theme's own picture back. */
+  adminThemePicture: (theme: string, file: File | null) => {
+    if (!file) return call<SetupSettings>(`/api/admin/theme-picture/${encodeURIComponent(theme)}`, { method: 'DELETE' });
+    const form = new FormData();
+    form.append('file', file);
+    // No content type of our own: the browser writes the multipart boundary.
+    return call<SetupSettings>(`/api/admin/theme-picture/${encodeURIComponent(theme)}`, { method: 'POST', body: form, headers: {} });
+  },
   adminSaveSettings: (values: Record<string, string>) =>
     call<SetupSettings>('/api/admin/settings', {
       method: 'PATCH',

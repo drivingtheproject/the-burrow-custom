@@ -109,6 +109,8 @@
   --pat-orb-3:     #b8912a;
   --pat-orb-4:     #5a4310;
   --pat-orb-halo:  rgba(246,201,90,.8);
+  --pat-glyph-ink:  #5a4310;               /* Pat's mark in a house theme (PatGlyph.tsx) */
+  --pat-glyph-fill: rgba(255,251,232,.55);
 
   /* The wall's kit (run ISA wall-kit, approved mockups beats-1 and beats-4).
      The same in every look: the note is written on cream paper and Burrow Koin is gold in
@@ -631,6 +633,18 @@
   --pat-door-1:    #2d4a36;
   --pat-door-2:    #16281d;
   --pat-door-line: #e0b043;
+
+  /* Pat's orb and her mark (PatGlyph.tsx), and the light round the screen when she listens */
+  --pat-orb-1:      #fffbe8;
+  --pat-orb-2:      #f6c95a;
+  --pat-orb-3:      #b8912a;
+  --pat-orb-4:      #5a4310;
+  --pat-orb-halo:   rgba(246,201,90,.8);
+  --pat-glyph-ink:  #4a0e15;
+  --pat-glyph-fill: rgba(255,240,200,.65);
+  --pat-glow-1:     #fff8dc;
+  --pat-glow-2:     #f6c95a;
+  --pat-glow-3:     #f2c14e;
 }
 
 /* ---------------- WINTER WOOD (house theme) ----------------
@@ -750,6 +764,18 @@
   --news-ink:     #15212c;
   --news-ink-2:   #44525d;
   --news-rule:    #1e3044;
+
+  /* Pat's orb and her mark (PatGlyph.tsx), and the light round the screen when she listens */
+  --pat-orb-1:      #ffffff;
+  --pat-orb-2:      #d9e9f5;
+  --pat-orb-3:      #8db0cc;
+  --pat-orb-4:      #2c4a63;
+  --pat-orb-halo:   rgba(217,233,245,.8);
+  --pat-glyph-ink:  #13263a;
+  --pat-glyph-fill: rgba(255,255,255,.6);
+  --pat-glow-1:     #ffffff;
+  --pat-glow-2:     #d9e9f5;
+  --pat-glow-3:     #f0c866;
 }
 
 /* ---------------- BACKYARD (house theme) ----------------
@@ -869,6 +895,18 @@
   --news-ink:     #1f2d4a;
   --news-ink-2:   #44516b;
   --news-rule:    #2a3557;
+
+  /* Pat's orb and her mark (PatGlyph.tsx), and the light round the screen when she listens */
+  --pat-orb-1:      #fffbe0;
+  --pat-orb-2:      #ffd45e;
+  --pat-orb-3:      #f0a35e;
+  --pat-orb-4:      #c4762e;
+  --pat-orb-halo:   rgba(255,212,94,.85);
+  --pat-glyph-ink:  #2a3557;
+  --pat-glyph-fill: #fff3c4;
+  --pat-glow-1:     #fffbe0;
+  --pat-glow-2:     #ffd45e;
+  --pat-glow-3:     #8fc3ea;
 }
 
 /* ---------------- GALAXY (house theme) ----------------
@@ -988,6 +1026,18 @@
   --news-ink:     #10141f;
   --news-ink-2:   #434b5c;
   --news-rule:    #1b2440;
+
+  /* Pat's orb and her mark (PatGlyph.tsx), and the light round the screen when she listens */
+  --pat-orb-1:      #e8eeff;
+  --pat-orb-2:      #8fb0ff;
+  --pat-orb-3:      #3a5fd0;
+  --pat-orb-4:      #0f1f5a;
+  --pat-orb-halo:   rgba(143,176,255,.8);
+  --pat-glyph-ink:  #0b0e1c;
+  --pat-glyph-fill: rgba(232,238,255,.7);
+  --pat-glow-1:     #e8eeff;
+  --pat-glow-2:     #8fb0ff;
+  --pat-glow-3:     #ffd23f;
 }
 
 /* ---------------- BANANA LAB (house theme) ----------------
@@ -1107,6 +1157,18 @@
   --news-ink:     #16223a;
   --news-ink-2:   #4a4f5e;
   --news-rule:    #1b3664;
+
+  /* Pat's orb and her mark (PatGlyph.tsx), and the light round the screen when she listens */
+  --pat-orb-1:      #fffbe0;
+  --pat-orb-2:      #ffe45c;
+  --pat-orb-3:      #e8b800;
+  --pat-orb-4:      #7a5c00;
+  --pat-orb-halo:   rgba(255,228,92,.85);
+  --pat-glyph-ink:  #16223a;
+  --pat-glyph-fill: rgba(255,255,255,.65);
+  --pat-glow-1:     #fffbe0;
+  --pat-glow-2:     #ffe45c;
+  --pat-glow-3:     #6f97d6;
 }
 
 /* ============================================================

@@ -12,6 +12,8 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+import { StepGlyph, StepPair } from '../wall/map/steps.tsx';
+import { useHouseTheme } from '../theme.ts';
 import {
   api,
   isMapSpeakerCandidate,
@@ -1177,7 +1179,7 @@ export function FloorPlan({
                     className="map-footprint"
                     style={footprintPosition(crop, index)}
                   >
-                    <svg viewBox="0 0 9 15"><path d={MAP_FOOTPRINT_PATH} /></svg>
+                    <StepGlyph />
                   </span>
                 ))}
               </span>
@@ -1983,6 +1985,8 @@ export function MapPresentation({
   dinnerControl,
   stickerSpots,
 }: MapPresentationProps) {
+  // The trail's step in the key follows the house theme (wall/map/steps.tsx).
+  const houseThemeOn = useHouseTheme();
   const [localRoomId, setLocalRoomId] = useState<string | null>(null);
   const [selectedFloor, setSelectedFloor] = useState<1 | 2>(() => {
     try { return readMapFloor(window.localStorage); } catch { return 1; }
@@ -2110,7 +2114,7 @@ export function MapPresentation({
           <span><i className="map-legend-candle-sleeping" aria-hidden="true" />a candle sleeps</span>
           <span><i className="map-legend-eye" aria-hidden="true" />something watches</span>
           <span><i className="map-legend-gramophone" aria-hidden="true" />music lives here</span>
-          <span><i className="map-legend-footprint" aria-hidden="true" />someone is about</span>
+          <span><i className="map-legend-footprint" data-themed={houseThemeOn !== 'base' && houseThemeOn !== 'great-hall' ? 'true' : undefined} aria-hidden="true">{houseThemeOn !== 'base' && houseThemeOn !== 'great-hall' ? <StepPair size={13} /> : null}</i>someone is about</span>
         </div>
         {stickerSpots?.legend}
       </div>

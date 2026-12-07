@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { houseTheme } from './house-theme.ts';
+import { houseTheme, themePicture } from './house-theme.ts';
 import { ankiMark } from './modules/scriptorium/anki-state.ts';
 import { studySwitched } from './modules/scriptorium/study/state.ts';
 import { join } from 'node:path';
@@ -109,6 +109,12 @@ export function houseSeason(
     return { name: answer.name, theme };
   }
   return everyday();
+}
+
+/** `theme_picture` for the session, present only when the house gave the theme on screen a picture of its own. */
+function ownPicture(theme: string): { theme_picture?: string } {
+  const id = themePicture(theme);
+  return id ? { theme_picture: id } : {};
 }
 
 /** Everyday in the house theme. */
@@ -377,6 +383,8 @@ async function api(db: DB, req: Request, url: URL, ip: string, secure: boolean):
       }),
       season: houseSeason(db, { userId: id, family: role !== 'guest', today: new Date() }),
       branding: readBranding(),
+      // The house's own picture for the theme on screen (Setup → Theme), served as family media; only when there is one.
+      ...ownPicture(houseSeason(db, { userId: id, family: role !== 'guest', today: new Date() }).theme),
       ...offHrefs(),
       ...(impersonating ? { impersonating } : {}),
     });

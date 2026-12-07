@@ -7,6 +7,7 @@
  * The look is the approved mockup's (design/wall-home-mockup.html), drawn from
  * layers painted once and moved only by transform and opacity (ISC-94).
  */
+import { PatGlyph } from './PatGlyph.tsx';
 import {
   createContext,
   useCallback,
@@ -192,6 +193,7 @@ export function PatButtonView({ state, onTap }: { state: PatState; onTap: () => 
     >
       <span className="wall-pat-orb" aria-hidden="true">
         <i className="wall-pat-orb-halo" />
+        <PatGlyph />
         <i className="wall-pat-orb-mark" />
       </span>
       <span className="wall-pat-door-words">

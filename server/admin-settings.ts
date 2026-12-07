@@ -27,6 +27,14 @@ import { houseAdminView, type HouseAdminView } from './family/house-admin.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { settingsKeyPath } from './settings/crypto.ts';
+import { readRequestBody } from './lib/request-body.ts';
+import { classifyMedia, storeMedia } from './media.ts';
+import { actorPerson } from './actor.ts';
+import { isHouseTheme } from '../shared/house-themes.ts';
+import { themePictures } from './house-theme.ts';
+
+/** The most a theme picture may weigh: it is drawn about 400 px wide. */
+const THEME_PICTURE_MAX_BYTES = 8 * 1024 * 1024;
 import { isSupervised, scheduleRestart } from './settings/restart.ts';
 import { applyOverlay, effectiveValue, environmentSetting, restartPending } from './settings/overlay.ts';
 import {
@@ -331,6 +339,34 @@ export async function handleSettings(
     const entries = Object.entries(values as Record<string, unknown>);
     if (entries.length === 0) throw badRequest('nothing to save');
     saveSettingValues(db, actor, entries);
+    applyStoredSettings(db);
+    return settingsView(db, ip);
+  }
+
+  // The house's own theme pictures (Setup → Theme): one picture per theme, in place of the theme's own.
+  const pictureRoute = matchPath('/theme-picture/:theme', sub);
+  if (pictureRoute && (req.method === 'POST' || req.method === 'DELETE')) {
+    const theme = pictureRoute.theme ?? '';
+    if (!isHouseTheme(theme)) throw notFound('no such theme');
+    const pictures = themePictures(readStored(db).get('BURROW_THEME_PICTURES')?.value ?? '');
+    if (req.method === 'POST') {
+      const form = await readRequestBody(req, { format: 'multipart' });
+      const file = form.get('file');
+      if (!(file instanceof File)) throw badRequest('no picture in the upload');
+      if (file.size > THEME_PICTURE_MAX_BYTES) throw badRequest('that picture is too big; 8 MB is the most');
+      // The picture's own first bytes decide what it is (storeMedia); a sound is refused here.
+      const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+      if (classifyMedia(head)?.kind !== 'image') throw badRequest('that is not a picture (PNG, JPEG, GIF or WebP)');
+      const row = await storeMedia(db, file, actorPerson(actor));
+      pictures.set(theme, row.id);
+      audit(db, actor, 'admin.theme-picture.set', theme, { media: row.id, bytes: row.bytes });
+    } else {
+      if (!pictures.delete(theme)) throw notFound(`${theme} has no picture of the house's own`);
+      audit(db, actor, 'admin.theme-picture.remove', theme, {});
+    }
+    const value = [...pictures].map(([each, id]) => `${each}=${id}`).join(',');
+    if (value) saveSettingValues(db, actor, [['BURROW_THEME_PICTURES', value]], 'admin.settings.set');
+    else deleteStored(db, writable('BURROW_THEME_PICTURES'));
     applyStoredSettings(db);
     return settingsView(db, ip);
   }

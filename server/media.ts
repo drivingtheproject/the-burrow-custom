@@ -242,6 +242,16 @@ export function referencedMedia(db: DB, mods?: readonly { id: string }[]): strin
       .all();
     for (const letter of letters) ids.add(letter.voice_media_id);
   }
+  // The house's own theme pictures (Setup → Theme), named in the desk's settings: the house's, whatever modules run.
+  if (tables.has('settings')) {
+    const pictures = db
+      .query<{ value: string }, []>("SELECT value FROM settings WHERE key = 'BURROW_THEME_PICTURES'")
+      .get();
+    for (const pair of (pictures?.value ?? '').split(',')) {
+      const id = pair.split('=')[1];
+      if (id && /^[0-9a-f]{64}$/.test(id)) ids.add(id);
+    }
+  }
   return [...ids];
 }
 

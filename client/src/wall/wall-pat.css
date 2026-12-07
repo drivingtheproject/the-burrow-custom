@@ -354,3 +354,11 @@
   touch-action: manipulation;
 }
 .wall-pat-stop:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
+
+/* Pat's mark in a house theme (PatGlyph.tsx): drawn over the orb, under the muted bar. */
+.wall-pat-glyph { position: absolute; inset: 10px; width: 84px; height: 84px; pointer-events: none; }
+.wall-pat-glyph .pg-line { fill: none; stroke: var(--pat-glyph-ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.wall-pat-glyph .pg-fill { fill: var(--pat-glyph-fill); }
+.wall-pat-glyph .pg-eye { fill: var(--pat-orb-1); stroke: var(--pat-glyph-ink); stroke-width: 2.2; }
+.wall-pat-glyph .pg-dot { fill: var(--pat-glyph-ink); }
+.wall-pat-glyph .pg-flame { fill: var(--pat-orb-2); stroke: var(--pat-glyph-ink); stroke-width: 1.6; stroke-linejoin: round; }
