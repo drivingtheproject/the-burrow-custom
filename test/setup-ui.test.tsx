@@ -9,7 +9,10 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { SetupSetting, SetupSettings } from '../client/src/api.ts';
 import {
+  CalendarConnectPanel,
   changedValues,
+  ProbeResult,
+  typedConnection,
   defaultBurrowAddress,
   entitySuggestions,
   GroupEditor,
@@ -302,5 +305,43 @@ describe('the Home Assistant page (M4)', () => {
     expect(html).toContain('value="Kitchen"');
     expect(html).toContain('2 chosen.');
     expect((html.match(/checked=""/g) ?? []).length).toBe(2);
+  });
+});
+
+describe('the other connections (M5)', () => {
+  test('a connection test takes the typed address and secret by kind, never by name', () => {
+    const settings = [
+      setting('X_URL', 'photos', { kind: 'url' }),
+      setting('X_KEY', 'photos', { kind: 'secret', secret: true }),
+      setting('X_CACHE', 'photos', { kind: 'whole' }),
+      setting('Y_URL', 'music-assistant', { kind: 'url' }),
+    ];
+    expect(typedConnection(settings, 'photos', {})).toEqual({});
+    expect(typedConnection(settings, 'photos', { X_URL: 'http://p.local', X_KEY: 'k', Y_URL: 'http://m.local', X_CACHE: '600' })).toEqual({ url: 'http://p.local', secret: 'k' });
+    expect(typedConnection(settings, 'music-assistant', { Y_URL: 'http://m.local' })).toEqual({ url: 'http://m.local' });
+  });
+
+  test('a test result says connected or not in words and a symbol', () => {
+    expect(renderToStaticMarkup(createElement(ProbeResult, { probe: null }))).toBe('');
+    const ok = renderToStaticMarkup(createElement(ProbeResult, { probe: { ok: true, headline: 'Connected · Immich 1.120.2', detail: 'Signed in as Alex.', tested_at: '' } }));
+    expect(ok).toContain('✓ Connected · Immich 1.120.2');
+    expect(ok).toContain('data-tone="ok"');
+    const refused = renderToStaticMarkup(createElement(ProbeResult, { probe: { ok: false, headline: 'Not connected', detail: 'the key was refused', tested_at: '' } }));
+    expect(refused).toContain('! Not connected');
+    expect(refused).toContain('data-tone="warn"');
+  });
+
+  test('the calendar buttons wait for an OAuth client, then offer the three feeds', () => {
+    const client = (source: 'default' | 'desk') => [
+      setting('BURROW_CAL_CLIENT_ID', 'calendar', { source, ...(source === 'desk' ? { desk: { ...DESK, value: 'id' }, value: 'id' } : {}) }),
+      setting('BURROW_CAL_CLIENT_SECRET', 'calendar', { secret: true, kind: 'secret', source, ...(source === 'desk' ? { desk: { ...DESK, hint: '' } } : {}) }),
+    ];
+    const waiting = renderToStaticMarkup(createElement(CalendarConnectPanel, { data: data(client('default')), onData: () => {} }));
+    expect(waiting).toContain('First save an OAuth client ID and secret');
+    expect((waiting.match(/disabled=""/g) ?? []).length).toBe(3);
+    const ready = renderToStaticMarkup(createElement(CalendarConnectPanel, { data: data(client('desk')), onData: () => {} }));
+    expect(ready).not.toContain('First save an OAuth client');
+    for (const words of ['Connect the family calendar', 'Connect a work calendar', 'Let the wall add events']) expect(ready).toContain(words);
+    expect(ready).not.toContain('disabled=""');
   });
 });

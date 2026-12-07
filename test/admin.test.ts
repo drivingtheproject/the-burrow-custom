@@ -192,6 +192,10 @@ describe("the Keeper's Desk is human-only, even to the widest token", () => {
     ['DELETE', '/api/admin/fresh-start'],
     ['POST', '/api/admin/home-assistant/probe'],
     ['POST', '/api/admin/voice/setup'],
+    ['POST', '/api/admin/connect/music-assistant/probe'],
+    ['POST', '/api/admin/connect/photos/probe'],
+    ['POST', '/api/admin/connect/calendar/start'],
+    ['POST', '/api/admin/connect/calendar/finish'],
     ['GET', '/api/audit'],
   ];
 
@@ -984,6 +988,11 @@ describe("the Keeper's Desk — sessions, audit, and agent keys", () => {
       { method: 'DELETE', path: '/fresh-start' },
       { method: 'POST', path: '/home-assistant/probe', body: {} },
       { method: 'POST', path: '/voice/setup', body: {} },
+      { method: 'POST', path: '/connect/music-assistant/probe', body: {} },
+      { method: 'POST', path: '/connect/photos/probe', body: {} },
+      { method: 'POST', path: '/connect/ai/probe', body: { provider: 'anthropic' } },
+      { method: 'POST', path: '/connect/calendar/start', body: { feed: 'family' } },
+      { method: 'POST', path: '/connect/calendar/finish', body: {} },
     ];
     expect(routes.length).toBeGreaterThan(0);
     for (const cookie of [nora, nana]) {
