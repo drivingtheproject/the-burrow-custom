@@ -2436,6 +2436,8 @@ export type SetupSettings = {
   house_admin?: { id: string; name: string; username: string; password: 'default' | 'none' | 'set' } | null;
   /** How many of the family live here; 0 on a brand-new house. */
   family_count?: number;
+  /** What tools/nas-update.sh installed last: the branch or pull request and its commit. */
+  build?: { repo: string; ref: string; commit: string; updated_at: string } | null;
 };
 
 /** One line of a settings bundle against this house (Setup, M8; server/admin-backup.ts). */

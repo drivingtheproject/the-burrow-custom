@@ -172,6 +172,16 @@ export function switchFeature(value: string, choices: readonly { value: string }
   return [...off].sort().join(',');
 }
 
+/** The line under the Setup heading after tools/nas-update.sh installed this copy. */
+export function buildWords(build: NonNullable<SetupSettings['build']>, now = new Date()): string {
+  const pr = /^pull\/(\d+)\/head$/.exec(build.ref);
+  const what = pr ? `pull request #${pr[1]}` : build.ref;
+  const at = new Date(build.updated_at);
+  const sameYear = at.getFullYear() === now.getFullYear();
+  const when = at.toLocaleString('en-GB', { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }), hour: '2-digit', minute: '2-digit' });
+  return `Running ${what} · ${build.commit} · updated ${when}`;
+}
+
 export function sourceWords(setting: SetupSetting): string {
   if (setting.source === 'desk') return 'Set here';
   if (setting.source === 'env') return 'From .env';
@@ -1293,6 +1303,7 @@ export function SetupArea() {
         <p className="setup-intro">
           What used to live in .env and family.json. A value saved here wins over .env; put it back and .env applies again.
         </p>
+        {data?.build ? <p className="setup-build">{buildWords(data.build)}</p> : null}
       </header>
       {notice ? <p className="ad-notice" role="status">{notice}</p> : null}
       {data ? (

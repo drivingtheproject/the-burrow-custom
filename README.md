@@ -36,7 +36,28 @@ cp .env.example .env   # all comments: the house still starts in demo mode
 docker compose up -d
 ```
 
-**Synology NAS (Container Manager, DSM 7.2+):** copy the repo folder to the `docker` shared folder (for example `\\<nas>\docker\the-burrow` from Windows), copy `.env.example` to `.env` inside it, then in Container Manager choose **Project → Create**, path `/docker/the-burrow`, **Use existing docker-compose.yml**. Open `http://<nas-ip>:7780` and sign in as `admin` / `admin123`. The timezone defaults to `Europe/Berlin`; set `BURROW_TZ` in `.env` (or at the Keeper's Desk) to change it. To update, copy the new files over the folder (keep `.env`) and choose **Action → Build** on the project; the data stays in the `burrow-data` volume.
+**Synology NAS (Container Manager, DSM 7.2+):** copy the repo folder to the `docker` shared folder (for example `\\<nas>\docker\the-burrow` from Windows), copy `.env.example` to `.env` inside it, then in Container Manager choose **Project → Create**, path `/docker/the-burrow`, **Use existing docker-compose.yml**. Open `http://<nas-ip>:7780` and sign in as `admin` / `admin123`. The timezone defaults to `Europe/Berlin`; set `BURROW_TZ` in `.env` (or at the Keeper's Desk) to change it. To update, run the updater below, or copy the new files over the folder (keep `.env`) and choose **Action → Build** on the project; the data stays in the `burrow-data` volume either way.
+
+#### Update from GitHub (Synology Task Scheduler, no SSH)
+
+`tools/nas-update.sh` downloads a version straight from GitHub, swaps the files in the app folder (it keeps `.env` and the `burrow-data` volume), rebuilds the container and checks that it answers. If the build fails, it puts the old files back and leaves the running house alone. Use it to try a branch or a pull request before merging it.
+
+1. In DSM, open **Control Panel → Task Scheduler → Create → Scheduled Task → User-defined script**.
+2. **General:** name it `Update The Burrow`, user `root`, and untick **Enabled** so it runs only when you press **Run**.
+3. **Task Settings → Run command:**
+   ```bash
+   bash /volume1/docker/the-burrow/tools/nas-update.sh main
+   ```
+   Put a branch name (`feature/house-admin`) or a pull request (`pr/12`) in place of `main` to test it, and edit the task back to `main` when you are done.
+4. Select the task and press **Run**. It takes a few minutes. The log is `update.log` in the app folder (open it in File Station), and the Keeper's Desk Setup shows what is running, for example *Running pull request #12 · c1f4d4a · updated 7 Dec, 14:15*.
+
+The first time, before the folder has the script, use this command once instead (it installs into an empty folder too):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/drivingtheproject/the-burrow-custom/main/tools/nas-update.sh -o /tmp/burrow-update.sh && BURROW_APP_DIR=/volume1/docker/the-burrow bash /tmp/burrow-update.sh main
+```
+
+The previous files are kept in `the-burrow.previous` beside the app folder until the next update. Settings: `BURROW_REPO` (another fork), `BURROW_PROJECT` (if you named the Container Manager project something other than the folder), `BURROW_PORT` (if you changed `7780`), and `GITHUB_TOKEN` (only for a private repository).
 
 The container automatically seeds `/app/var/burrow.sqlite` (persisted in the `burrow-data` Docker volume, or on your host at `./var` if you run `mkdir -p var` and use a bind mount) on first boot. To customize your family roster in Docker without rebuilding the image, copy or write your custom roster to `/app/var/family.local.json` inside the persistent `burrow-data` volume (for example: `docker compose cp data/family.local.json burrow:/app/var/family.local.json && docker compose exec burrow bun run reset-family --yes`), or set `BURROW_FAMILY_CONFIG`.
 

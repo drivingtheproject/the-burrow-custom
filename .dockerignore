@@ -11,3 +11,4 @@ client/dist
 *.log
 *.sqlite*
 data/family.local.json
+update.log

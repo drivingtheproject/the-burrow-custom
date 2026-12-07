@@ -24,7 +24,8 @@ import { now } from './lib/ids.ts';
 import { houseTimeZone } from './modules/calendar/time.ts';
 import { initialCredentialsPath, readFamilyConfig } from './seed.ts';
 import { houseAdminView, type HouseAdminView } from './family/house-admin.ts';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { settingsKeyPath } from './settings/crypto.ts';
 import { isSupervised, scheduleRestart } from './settings/restart.ts';
 import { applyOverlay, effectiveValue, environmentSetting, restartPending } from './settings/overlay.ts';
@@ -103,7 +104,26 @@ export type SettingsView = {
   house_admin: HouseAdminView | null;
   /** How many of the family live here (not guests, not the house admin): 0 on a brand-new house. */
   family_count: number;
+  /** What tools/nas-update.sh last installed (the `.deployed` file built into the image), if it did. */
+  build: DeployedBuild | null;
 };
+
+export type DeployedBuild = { repo: string; ref: string; commit: string; updated_at: string };
+
+/** The `.deployed` stamp beside package.json, written by tools/nas-update.sh. Anything odd in it is not shown. */
+export function readDeployed(file = join(import.meta.dir, '..', '.deployed')): DeployedBuild | null {
+  try {
+    const raw = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+    const text = (value: unknown, pattern: RegExp) => (typeof value === 'string' && pattern.test(value) ? value : null);
+    const repo = text(raw.repo, /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/);
+    const ref = text(raw.ref, /^[A-Za-z0-9._/-]{1,200}$/);
+    const commit = text(raw.commit, /^[0-9a-f]{7,40}$/);
+    const at = text(raw.updated_at, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+    return repo && ref && commit && at ? { repo, ref, commit, updated_at: at } : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Is the seed's file of first passwords still beside the database? */
 export function initialCredentialsLeft(db: DB): boolean {
@@ -187,6 +207,7 @@ export function settingsView(db: DB, ip = '127.0.0.1'): SettingsView {
     initial_credentials: initialCredentialsLeft(db),
     house_admin: houseAdminView(db),
     family_count: listUsers(db).filter((user) => isFamilyMember(user) && !user.disabled_at).length,
+    build: readDeployed(),
   };
 }
 
