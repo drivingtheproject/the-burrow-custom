@@ -683,6 +683,22 @@ export type MapMappingDevice = Omit<MapDevice, 'state' | 'extra'> & {
   named_by: string | null;
   updated_at: string;
 };
+/** The Map's rooms with the house's names for them (Setup, M7a). */
+export type MapRoomsView = {
+  max: number;
+  rooms: { id: string; floor: 1 | 2; label: string; plan_label: string; devices: number }[];
+};
+
+/** Home Assistant's areas and the Map room each is (Setup, M7a). */
+export type MapAreasView = {
+  source: 'home-assistant' | 'demo';
+  error?: string;
+  areas: { id: string; name: string; devices: number; waiting: number; room: string | null; saved: boolean; suggested: string | null; gone?: true }[];
+  rooms: { id: string; floor: 1 | 2; label: string }[];
+  /** Marks in the drawer that no person placed: what one press could place. */
+  waiting: number;
+};
+
 export type MapRefreshReport = {
   inserted: number;
   existing: number;
@@ -3319,6 +3335,17 @@ export const api = {
     }),
   refreshMapMapping: () =>
     call<MapRefreshReport>('/api/m/map/mapping/refresh', { method: 'POST' }),
+  // The house's room names and Home Assistant's areas (Setup, M7a).
+  mapRooms: () => call<MapRoomsView>('/api/m/map/rooms'),
+  mapNameRoom: (roomId: string, label: string | null) =>
+    call<MapRoomsView>(`/api/m/map/rooms/${encodeURIComponent(roomId)}`, { method: 'PATCH', body: JSON.stringify({ label }) }),
+  mapAreas: () => call<MapAreasView>('/api/m/map/areas'),
+  mapSetAreaRoom: (areaId: string, name: string, room: string | null) =>
+    call<MapAreasView>(`/api/m/map/areas/${encodeURIComponent(areaId)}`, { method: 'PUT', body: JSON.stringify({ name, room }) }),
+  mapForgetAreaRoom: (areaId: string) =>
+    call<MapAreasView>(`/api/m/map/areas/${encodeURIComponent(areaId)}`, { method: 'DELETE' }),
+  mapPlaceByAreas: () =>
+    call<MapAreasView & { placed: number; left: number; by_room: Record<string, number> }>('/api/m/map/areas/place', { method: 'POST' }),
   addMapSpell: (input: {
     entity_id: string;
     display_name?: string;

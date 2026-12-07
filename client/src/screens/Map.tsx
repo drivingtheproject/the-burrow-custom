@@ -1062,7 +1062,7 @@ export function FloorPlan({
                     '--map-label-rotate': `${label?.rotate ?? 0}deg`,
                   } as RoomLabelPosition}
                 >
-                  {label?.lines
+                  {label?.lines && room.label === label.lines.join(' ')
                     ? label.lines.map((line) => <span key={line} className="map-room-label-line">{line}</span>)
                     : room.label}
                 </span>
@@ -1107,7 +1107,7 @@ export function FloorPlan({
                   textAnchor="middle"
                   dominantBaseline="middle"
                 >
-                  {label?.lines
+                  {label?.lines && room.label === label.lines.join(' ')
                     ? label.lines.map((line, index) => (
                       <tspan key={line} x={x} dy={index === 0 ? '-0.55em' : '1.1em'}>{line}</tspan>
                     ))
