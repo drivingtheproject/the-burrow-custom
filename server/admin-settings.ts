@@ -22,7 +22,8 @@ import { badRequest, conflict, matchPath, notFound } from './lib/http.ts';
 import { inNets } from './lib/nets.ts';
 import { now } from './lib/ids.ts';
 import { houseTimeZone } from './modules/calendar/time.ts';
-import { readFamilyConfig } from './seed.ts';
+import { initialCredentialsPath, readFamilyConfig } from './seed.ts';
+import { existsSync } from 'node:fs';
 import { settingsKeyPath } from './settings/crypto.ts';
 import { isSupervised, scheduleRestart } from './settings/restart.ts';
 import { applyOverlay, effectiveValue, environmentSetting, restartPending } from './settings/overlay.ts';
@@ -95,7 +96,15 @@ export type SettingsView = {
   can_restart: boolean;
   /** When this server process started; a new value means a restart finished. */
   started_at: string;
+  /** The seed's file of first passwords is still beside the database (M8). */
+  initial_credentials: boolean;
 };
+
+/** Is the seed's file of first passwords still beside the database? */
+export function initialCredentialsLeft(db: DB): boolean {
+  if (!db.filename || db.filename === ':memory:') return false;
+  return existsSync(initialCredentialsPath(db.filename));
+}
 
 const STARTED_AT = new Date().toISOString();
 
@@ -170,6 +179,7 @@ export function settingsView(db: DB, ip = '127.0.0.1'): SettingsView {
     inside_wall_nets: inNets(ip, process.env.BURROW_WALL_NETS),
     can_restart: isSupervised(),
     started_at: STARTED_AT,
+    initial_credentials: initialCredentialsLeft(db),
   };
 }
 
@@ -217,6 +227,45 @@ export function applyStoredSettings(db: DB): SettingDef[] {
   return changed;
 }
 
+/**
+ * Check every value, then write them all in one transaction, one audit row
+ * each: one bad field saves nothing. The caller lays them over the
+ * environment (`applyStoredSettings`) once it is done writing.
+ */
+export function saveSettingValues(db: DB, actor: Actor, entries: readonly [string, unknown][], action = 'admin.settings.set'): SettingDef[] {
+  if (entries.length > SETTINGS.length) throw badRequest('too many settings at once');
+  const planned = planSettingValues(entries);
+  const before = readStored(db);
+  const at = now();
+  const by = actorRef(actor);
+  db.transaction(() => {
+    for (const { def, value } of planned) {
+      writeStored(db, def, value, by, at);
+      const previous = before.get(def.key);
+      audit(
+        db,
+        actor,
+        action,
+        def.key,
+        isSecret(def)
+          ? { secret: true, replaced: previous !== undefined }
+          : { before: previous?.value ?? null, after: value },
+      );
+    }
+  })();
+  return planned.map(({ def }) => def);
+}
+
+/** Every value checked as a save would check it, before anything is written. */
+export function planSettingValues(entries: readonly [string, unknown][]): { def: SettingDef; value: string }[] {
+  return entries.map(([key, raw]) => {
+    const def = writable(key);
+    const value = normalizeSetting(def, raw);
+    checkFeatures(def, value);
+    return { def, value };
+  });
+}
+
 function writable(key: string): SettingDef {
   const def = SETTING_BY_KEY.get(key);
   if (!def) throw badRequest(`${key} is not a setting the desk knows`);
@@ -253,32 +302,7 @@ export async function handleSettings(
     }
     const entries = Object.entries(values as Record<string, unknown>);
     if (entries.length === 0) throw badRequest('nothing to save');
-    if (entries.length > SETTINGS.length) throw badRequest('too many settings at once');
-    // Every value is checked before anything is written: one bad field saves nothing.
-    const planned = entries.map(([key, raw]) => {
-      const def = writable(key);
-      const value = normalizeSetting(def, raw);
-      checkFeatures(def, value);
-      return { def, value };
-    });
-    const before = readStored(db);
-    const at = now();
-    const by = actorRef(actor);
-    db.transaction(() => {
-      for (const { def, value } of planned) {
-        writeStored(db, def, value, by, at);
-        const previous = before.get(def.key);
-        audit(
-          db,
-          actor,
-          'admin.settings.set',
-          def.key,
-          isSecret(def)
-            ? { secret: true, replaced: previous !== undefined }
-            : { before: previous?.value ?? null, after: value },
-        );
-      }
-    })();
+    saveSettingValues(db, actor, entries);
     applyStoredSettings(db);
     return settingsView(db, ip);
   }

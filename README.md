@@ -71,6 +71,22 @@ Tap **THE HOUSE** in the bottom dock to open the interactive two-floor architect
 
 ---
 
+## Make It Yours from the Keeper's Desk (No Files, No Shell)
+
+Sign in as a parent and open **Keeper → Setup**. Everything below can be done from a phone, and nothing in it needs an AI agent or a terminal:
+
+- **House & branding**: the house name, the Daily's title, the coin's name, the timezone, and the demo stand-ins on or off.
+- **Features**: turn off any module your family doesn't use (Music, Pensieve, the Remembrall, …). It leaves the menu, the home screen and the kitchen wall. Its data is kept and still exported.
+- **People**: add a person in one go (password, wall PIN, Koin earning, decks, home speaker), archive or delete someone, or *start fresh* with your own family.
+- **Home Assistant**: test the address and token before saving, then pick the weather, speakers and scripts from what your house actually has. Pat (the voice assistant) is set up with one press, which also writes the Home Assistant package for you.
+- **Music Assistant, Immich, Google Calendar, AI keys**: test each connection before saving. Google Calendar connects from a phone by pasting back one address.
+- **The Map** (Keeper → The Map): rename the plan's rooms (*Kids Room 1 → Aarav's Room*), and say which room each Home Assistant area is, so its devices are placed in one press.
+- **Backup & move**: download the export as one file, download a *settings bundle* (settings, roster and Map names, never a secret) and load it into another Burrow after seeing every change it makes. Delete `initial-credentials.txt` once everyone has their own password.
+
+A value saved at the desk wins over `.env`; put it back and `.env` applies again. Secrets (tokens, keys) are encrypted in the database with `var/settings.key`. Keep that file with your backups: `bun run snapshot` copies it beside each snapshot.
+
+---
+
 ## Make It Yours with AI (`PROMPTS.md` & `AGENTS.md`)
 
 The real point of Video 577 isn't that you should copy our exact house—it's that **software is now personal**. You can open an AI coding agent in this folder and reshape the entire app around your family in minutes:
@@ -130,6 +146,7 @@ bun test                         # Run the test suite
 bun run export                   # Export all durable tables to human-readable Markdown/JSON
 bun run restore-drill            # Rebuild a fresh DB from export/ and verify every table matches
 bun run roundtrip                # Prove export -> restore -> export is byte-identical
+bun run snapshot                 # Verified SQLite snapshot to ~/Backups/burrow (BURROW_BACKUP), with settings.key beside it
 ```
 
 ---
