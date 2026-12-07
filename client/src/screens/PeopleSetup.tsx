@@ -89,8 +89,8 @@ export function draftFrom(form: WizardForm, sort: number): OnboardDraft {
 
 const STEP_NAMES = ['Who', 'Sign-in', 'At the wall', 'Check'] as const;
 const ROLE_WORDS: Record<WizardForm['role'], { title: string; note: string }> = {
-  admin: { title: 'A grown-up keeper', note: 'Can open this desk, set PINs and approve rewards.' },
-  member: { title: 'A family member', note: 'Their own tasks, decks and letters. No desk.' },
+  admin: { title: 'A parent', note: 'A grown-up Keeper: opens this desk, sets PINs and approves rewards.' },
+  member: { title: 'A child', note: 'Their own tasks, decks and letters. No desk.' },
   guest: { title: 'A guest', note: 'Grandparents, a sitter: only the parts you allow.' },
 };
 
@@ -616,8 +616,8 @@ export function FreshStartCard() {
                 <label className="ad-field">
                   <span>They are</span>
                   <select value={row.role} onChange={(event) => { const value = event.currentTarget.value as 'admin' | 'member'; change(row.key, { role: value, earns_koin: value === 'member' }); }}>
-                    <option value="member">A family member</option>
-                    <option value="admin">A grown-up keeper</option>
+                    <option value="member">A child</option>
+                    <option value="admin">A parent</option>
                   </select>
                 </label>
                 <label className="ad-field"><span>Picture</span><input value={row.glyph} maxLength={4} onChange={(event) => { const value = event.currentTarget.value; change(row.key, { glyph: value }); }} /></label>

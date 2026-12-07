@@ -601,6 +601,8 @@ describe("the Keeper's Desk — people and lockouts", () => {
         // Phase 48 (ISA ISC-15, ISC-28): the desk reads and sets both words.
         pronoun: 'her',
         called: null,
+        // Simple setup: the desk says which row is the admin account.
+        house_admin: false,
         grants: [],
         locked: false,
       });

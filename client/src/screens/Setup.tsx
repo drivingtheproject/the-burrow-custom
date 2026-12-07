@@ -10,6 +10,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import {
   api,
   isRefusal,
+  WRITE_EVENT,
   type CalendarConnected,
   type CalendarFeedChoice,
   type CalendarStart,
@@ -20,10 +21,12 @@ import {
   type SetupSetting,
   type SetupSettings,
   type VoiceSetupAnswer,
+  type WriteEventDetail,
 } from '../api.ts';
 import { kept } from '../kept.ts';
 import { Icon } from '../icons.tsx';
 import { BackupCard, FirstPasswordsLine } from './SetupBackup.tsx';
+import { FirstStepsCard, needsFirstSteps } from './SetupStart.tsx';
 import { navIcon } from '../nav.ts';
 import '../setup.css';
 
@@ -1227,6 +1230,16 @@ export function SetupArea() {
 
   useEffect(load, []);
 
+  // The first steps follow what happens elsewhere on the desk: a person added or archived
+  // under People, or a password set there, is read again here at once (simple setup).
+  useEffect(() => {
+    const peopleChanged = (event: Event) => {
+      if ((event as CustomEvent<WriteEventDetail>).detail?.path?.startsWith('/api/admin/people')) load();
+    };
+    window.addEventListener(WRITE_EVENT, peopleChanged);
+    return () => window.removeEventListener(WRITE_EVENT, peopleChanged);
+  }, []);
+
   function accept(answer: SetupSettings) {
     generation.current += 1;
     setData(answer);
@@ -1284,6 +1297,7 @@ export function SetupArea() {
       {notice ? <p className="ad-notice" role="status">{notice}</p> : null}
       {data ? (
         <>
+          {needsFirstSteps(data) ? <FirstStepsCard data={data} onOpen={setOpen} onSaved={load} /> : null}
           {data.initial_credentials ? <FirstPasswordsLine onDeleted={load} /> : null}
           <RestartBanner data={data} restarting={restarting} onRestart={() => void restart()} />
           <div className="setup-grid" data-open={group ? 'true' : 'false'}>

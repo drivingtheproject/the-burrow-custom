@@ -11,13 +11,14 @@ services:
       # run `mkdir -p var` first (so Docker does not create a root-owned directory on Linux), then use:
       # - ./var:/app/var
     environment:
-      BURROW_TZ: ${BURROW_TZ:-America/Chicago}
+      BURROW_TZ: ${BURROW_TZ:-Europe/Berlin}
       BURROW_WALL_NETS: ${BURROW_WALL_NETS:-127.0.0.1,::1,private}
-    # Optional: copy .env.example to .env when connecting live integrations.
-    # Works out of the box with zero .env file (in-memory demo mode).
-    env_file:
-      - path: .env
-        required: false
+    # Copy .env.example to .env before the first start (it is all comments, so the
+    # house still starts in demo mode). The short `env_file: .env` form is used
+    # because Synology Container Manager's Compose is older than the `required:`
+    # option; the file must exist. Most settings are now made at the Keeper's
+    # Desk (Setup) instead of here.
+    env_file: .env
     restart: unless-stopped
 
 volumes:

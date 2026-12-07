@@ -278,7 +278,10 @@ describe('starting fresh with my family', () => {
         { username: 'priya', role: 'admin' },
         { username: 'mia', role: 'member' },
         { username: 'kabir', role: 'member' },
+        // Every house has its admin account; a house that had people gets it without a password.
+        { username: 'admin', role: 'admin' },
       ]);
+      expect(db.query("SELECT house_admin, secret_hash FROM users WHERE username = 'admin'").get()).toEqual({ house_admin: 1, secret_hash: null });
       const hash = (username: string) => db.query<{ secret_hash: string }, [string]>('SELECT secret_hash FROM users WHERE username = ?').get(username)!.secret_hash;
       expect(await Bun.password.verify('alex-old-password-1', hash('alex'))).toBe(true);
       for (const entry of answer.passwords) expect(await Bun.password.verify(entry.password, hash(entry.username))).toBe(true);

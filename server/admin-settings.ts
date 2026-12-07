@@ -12,7 +12,7 @@
  * set, where from, and its last four characters when it is long enough.
  */
 import type { DB } from './db.ts';
-import type { Actor } from './auth.ts';
+import { isFamilyMember, listUsers, type Actor } from './auth.ts';
 import { actorRef } from './actor.ts';
 import { audit } from './audit.ts';
 import { resetSharedHomeAssistant } from './ha.ts';
@@ -23,6 +23,7 @@ import { inNets } from './lib/nets.ts';
 import { now } from './lib/ids.ts';
 import { houseTimeZone } from './modules/calendar/time.ts';
 import { initialCredentialsPath, readFamilyConfig } from './seed.ts';
+import { houseAdminView, type HouseAdminView } from './family/house-admin.ts';
 import { existsSync } from 'node:fs';
 import { settingsKeyPath } from './settings/crypto.ts';
 import { isSupervised, scheduleRestart } from './settings/restart.ts';
@@ -98,6 +99,10 @@ export type SettingsView = {
   started_at: string;
   /** The seed's file of first passwords is still beside the database (M8). */
   initial_credentials: boolean;
+  /** The setup account (simple setup): who it is and whether its password is still `admin123`. */
+  house_admin: HouseAdminView | null;
+  /** How many of the family live here (not guests, not the house admin): 0 on a brand-new house. */
+  family_count: number;
 };
 
 /** Is the seed's file of first passwords still beside the database? */
@@ -180,6 +185,8 @@ export function settingsView(db: DB, ip = '127.0.0.1'): SettingsView {
     can_restart: isSupervised(),
     started_at: STARTED_AT,
     initial_credentials: initialCredentialsLeft(db),
+    house_admin: houseAdminView(db),
+    family_count: listUsers(db).filter((user) => isFamilyMember(user) && !user.disabled_at).length,
   };
 }
 

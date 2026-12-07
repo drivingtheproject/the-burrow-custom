@@ -55,6 +55,8 @@ export type Person = {
   remembrall?: 'decks';
   birthday?: string | null;
   blurb?: string | null;
+  /** The setup account (simple setup): a Keeper who is not one of the family. */
+  house_admin?: true;
 };
 
 export type DevotionNarration = {
@@ -2292,6 +2294,8 @@ export type AdminPerson = Omit<FamilyPerson, 'created_at'> & {
   grants: string[];
   has_secret: boolean;
   locked: boolean;
+  /** The setup account: not one of the family, never archived or deleted (simple setup). */
+  house_admin?: boolean;
 };
 
 export type AdminPersonDraft = {
@@ -2428,6 +2432,10 @@ export type SetupSettings = {
   started_at: string;
   /** The seed's file of first passwords is still beside the database (M8). */
   initial_credentials?: boolean;
+  /** The setup account and whether its password is still the first-run one (simple setup). */
+  house_admin?: { id: string; name: string; username: string; password: 'default' | 'none' | 'set' } | null;
+  /** How many of the family live here; 0 on a brand-new house. */
+  family_count?: number;
 };
 
 /** One line of a settings bundle against this house (Setup, M8; server/admin-backup.ts). */

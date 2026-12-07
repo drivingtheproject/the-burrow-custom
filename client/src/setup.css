@@ -268,3 +268,25 @@
 .setup-bundle-mark { flex: 0 0 1em; font-family: var(--display); }
 .setup-bundle-secrets { margin: 0; color: var(--ink-2); font: 14px/1.5 var(--body); }
 @media (max-width: 900px) { .setup-backup-rows { grid-template-columns: minmax(0, 1fr); } }
+
+/* first steps (simple setup): the admin password, the family, the name, the connections */
+.setup-start { margin-bottom: var(--sp-3); border-left: 4px solid var(--gold); }
+.setup-start-steps { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.setup-start-steps > li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 14px 0; border-bottom: 1px solid var(--line-soft); }
+.setup-start-steps > li:last-child { border-bottom: 0; }
+.setup-start-number { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); color: var(--ink-2); font: 15px var(--display); }
+.setup-start-steps > li[data-done='true'] .setup-start-number { color: var(--accent-ink); border-color: var(--accent-ink); }
+.setup-start-copy { display: grid; gap: 4px; min-width: 0; }
+.setup-start-copy strong { color: var(--ink); font: 400 16px var(--display); }
+.setup-start-copy small { color: var(--ink-2); font-size: 13px; }
+.setup-start-steps > li[data-done='true'] .setup-start-copy strong { color: var(--ink-2); }
+.setup-start-note { margin: 6px 0 0; color: var(--ink-2); font: 14px/1.5 var(--body); }
+.setup-start-note code { font-size: 13px; }
+.setup-start-password { display: grid; gap: var(--sp-2); grid-template-columns: repeat(2, minmax(0, 1fr)) auto; align-items: end; margin-top: var(--sp-2); }
+.setup-start-password .ad-notice { grid-column: 1 / -1; margin: 0; }
+.setup-start a.ad-button, .setup-start button.ad-button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; text-decoration: none; }
+@media (max-width: 640px) {
+  .setup-start-steps > li { grid-template-columns: 32px minmax(0, 1fr); }
+  .setup-start-steps > li > .ad-button { grid-column: 2; justify-self: start; }
+  .setup-start-password { grid-template-columns: minmax(0, 1fr); }
+}

@@ -117,7 +117,7 @@ function faceRows(db: DB): Map<string, { personId: string | null; names: string[
 function members(db: DB): Member[] {
   return db.query<Member, []>(
     // guests: filtered by helper: SQL role clause; every name handed out goes through nameFor for its viewer
-    "SELECT id, name, username FROM users WHERE role <> 'guest' AND disabled_at IS NULL ORDER BY sort, name",
+    "SELECT id, name, username FROM users WHERE role <> 'guest' AND house_admin = 0 AND disabled_at IS NULL ORDER BY sort, name",
   ).all();
 }
 

@@ -35,6 +35,15 @@ export function populateEveryModule(db: DB, exportDir: string): void {
   populateMap(db);
   populateCalendarWall(db);
   populateSettings(db);
+  populateHouseAdmin(db);
+}
+
+/** The house admin (simple setup): a Keeper who is not one of the family, kept by its mark through export and restore. */
+function populateHouseAdmin(db: DB): void {
+  db.query(
+    `INSERT INTO users (id, slug, username, name, role, auth_kind, secret_hash, glyph, birthday, blurb, sort, created_at, house_admin)
+     VALUES (?, 'admin', 'admin', 'Admin', 'admin', 'password', NULL, '🔑', NULL, NULL, 9999, ?, 1)`,
+  ).run(userId('Admin'), AT);
 }
 
 const AT = '2026-09-01T10:00:00.000Z';

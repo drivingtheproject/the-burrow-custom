@@ -149,7 +149,7 @@ function hasTable(db: DB, name: string): boolean {
 function family(db: DB, at: number): Member[] {
   const rows = db.query<{ id: string; name: string; birthday: string | null }, []>(
     // guests: filtered by helper: SQL role clause; every name handed out goes through nameFor for its viewer
-    "SELECT id, name, birthday FROM users WHERE role <> 'guest' AND disabled_at IS NULL ORDER BY sort, name",
+    "SELECT id, name, birthday FROM users WHERE role <> 'guest' AND house_admin = 0 AND disabled_at IS NULL ORDER BY sort, name",
   ).all();
   const listed = faces.READY && hasTable(db, 'pensieve_faces')
     ? new Map((faces.panelPeople({ db, userId: '', today: new Date(at) }) ?? []).map((person) => [person.id, person.names]))

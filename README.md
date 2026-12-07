@@ -21,7 +21,7 @@ git clone https://github.com/theNetworkChuck/the-burrow.git
 cd the-burrow
 
 bun install
-bun run seed     # Creates var/burrow.sqlite with demo family accounts & wall PINs 1111-4444
+bun run seed     # Creates var/burrow.sqlite with the admin account (admin / admin123); add --demo for the demo family
 bun run build    # Builds the Vite React client into client/dist
 bun start        # Listening on http://localhost:7780
 ```
@@ -32,15 +32,19 @@ bun start        # Listening on http://localhost:7780
 git clone https://github.com/theNetworkChuck/the-burrow.git
 cd the-burrow
 
+cp .env.example .env   # all comments: the house still starts in demo mode
 docker compose up -d
 ```
+
+**Synology NAS (Container Manager, DSM 7.2+):** copy the repo folder to the `docker` shared folder (for example `\\<nas>\docker\the-burrow` from Windows), copy `.env.example` to `.env` inside it, then in Container Manager choose **Project → Create**, path `/docker/the-burrow`, **Use existing docker-compose.yml**. Open `http://<nas-ip>:7780` and sign in as `admin` / `admin123`. The timezone defaults to `Europe/Berlin`; set `BURROW_TZ` in `.env` (or at the Keeper's Desk) to change it. To update, copy the new files over the folder (keep `.env`) and choose **Action → Build** on the project; the data stays in the `burrow-data` volume.
 
 The container automatically seeds `/app/var/burrow.sqlite` (persisted in the `burrow-data` Docker volume, or on your host at `./var` if you run `mkdir -p var` and use a bind mount) on first boot. To customize your family roster in Docker without rebuilding the image, copy or write your custom roster to `/app/var/family.local.json` inside the persistent `burrow-data` volume (for example: `docker compose cp data/family.local.json burrow:/app/var/family.local.json && docker compose exec burrow bun run reset-family --yes`), or set `BURROW_FAMILY_CONFIG`.
 
 ### Open Your Screens
 
 - **Kitchen Wall Dashboard (1920×1080, login-free on LAN)**: [`http://localhost:7780/panel`](http://localhost:7780/panel)
-- **Family Portal (Phone & Desktop)**: [`http://localhost:7780/`](http://localhost:7780/) (initial parent sign-in credentials are written to `var/initial-credentials.txt` on first seed, or in Docker via `docker compose exec burrow cat /app/var/initial-credentials.txt`; kids' demo wall PINs are `1111`, `2222`, `3333`, `4444`).
+- **Family Portal (Phone & Desktop)**: [`http://localhost:7780/`](http://localhost:7780/). Sign in as **`admin`** with the password **`admin123`**: you land on the Keeper's Desk, where you change that password, add the parents and the children, and set up the house. The admin account is never shown to the family.
+- **Want the demo family to look around first?** Seed with `bun run seed --demo` instead: its sign-ins are written to `var/initial-credentials.txt` (in Docker: `docker compose exec burrow cat /app/var/initial-credentials.txt`), and the kids' wall PINs are `1111`, `2222`, `3333`, `4444`. A roster in `data/family.local.json` is still seeded as before.
 
 ---
 
@@ -73,7 +77,7 @@ Tap **THE HOUSE** in the bottom dock to open the interactive two-floor architect
 
 ## Make It Yours from the Keeper's Desk (No Files, No Shell)
 
-Sign in as a parent and open **Keeper → Setup**. Everything below can be done from a phone, and nothing in it needs an AI agent or a terminal:
+Sign in as `admin` (or a parent) and open **Keeper → Setup**. A new house shows *First steps* at the top: change the admin password, add the family, name the house. Everything below can be done from a phone, and nothing in it needs an AI agent or a terminal:
 
 - **House & branding**: the house name, the Daily's title, the coin's name, the timezone, and the demo stand-ins on or off.
 - **Features**: turn off any module your family doesn't use (Music, Pensieve, the Remembrall, …). It leaves the menu, the home screen and the kitchen wall. Its data is kept and still exported.
@@ -138,7 +142,8 @@ The Burrow stores all durable data in a single local SQLite file (`var/burrow.sq
 bun start                        # Start the server on http://0.0.0.0:7780
 bun run dev                      # Start with hot reload
 bun run build                    # Build the React client (client/dist)
-bun run seed                     # Seed initial database from data/family.local.json or data/family.json
+bun run seed                     # New house: the admin account (admin / admin123) and the shared content; seeds data/family.local.json if present
+bun run seed --demo              # The same, with the demo family from data/family.json
 bun run reset-family --yes       # Checkpoint WAL, archive var/burrow.sqlite, and reseed cleanly
 bun run verify-custom            # Validate family config, Map rooms/SVGs, CSS tokens, AGENTS.md, and TypeScript
 bunx tsc --noEmit                # Typecheck server, client, shared, and tools

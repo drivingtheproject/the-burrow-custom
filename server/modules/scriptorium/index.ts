@@ -2715,7 +2715,7 @@ async function ankiWidget(db: DB, user: string) {
 async function panelProgress(db: DB, at: Date) {
   const old = new Map(familyProgress(db, at, null).map(person => [person.id, person]));
   // guests: filtered by helper: the wall panel's family roster, named through namePeople for the bare wall
-  const people = namePeople(db, db.query<{ id: string; name: string; glyph: string }, []>("SELECT id,name,glyph FROM users WHERE role <> 'guest' AND EXISTS (SELECT 1 FROM deck_members WHERE user_id=users.id) ORDER BY sort,name").all(), null);
+  const people = namePeople(db, db.query<{ id: string; name: string; glyph: string }, []>("SELECT id,name,glyph FROM users WHERE role <> 'guest' AND house_admin = 0 AND EXISTS (SELECT 1 FROM deck_members WHERE user_id=users.id) ORDER BY sort,name").all(), null);
   return Promise.all(people.map(async person => old.get(person.id) ?? { ...person, ...await ankiWidget(db, person.id) }));
 }
 /** Each learner's progress, named in this viewer's words (null: the bare wall). */
@@ -2723,7 +2723,7 @@ export function familyProgress(db: DB, at: Date, viewerId: string | null) {
   const users = namePeople(db, db
     .query<{ id: string; name: string; glyph: string }, []>(
       `SELECT u.id, u.name, u.glyph FROM users u
-        WHERE u.role <> 'guest'
+        WHERE u.role <> 'guest' AND u.house_admin = 0
           AND EXISTS (SELECT 1 FROM deck_members m WHERE m.user_id = u.id)
         ORDER BY u.sort, u.name`,
     )
