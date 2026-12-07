@@ -32,8 +32,11 @@ bun start        # Listening on http://localhost:7780
 git clone https://github.com/theNetworkChuck/the-burrow.git
 cd the-burrow
 
+cp .env.example .env   # all comments: the house still starts in demo mode
 docker compose up -d
 ```
+
+**Synology NAS (Container Manager, DSM 7.2+):** copy the repo folder to the `docker` shared folder (for example `\\<nas>\docker\the-burrow` from Windows), copy `.env.example` to `.env` inside it, then in Container Manager choose **Project → Create**, path `/docker/the-burrow`, **Use existing docker-compose.yml**. Open `http://<nas-ip>:7780` and sign in as `admin` / `admin123`. The timezone defaults to `Europe/Berlin`; set `BURROW_TZ` in `.env` (or at the Keeper's Desk) to change it. To update, copy the new files over the folder (keep `.env`) and choose **Action → Build** on the project; the data stays in the `burrow-data` volume.
 
 The container automatically seeds `/app/var/burrow.sqlite` (persisted in the `burrow-data` Docker volume, or on your host at `./var` if you run `mkdir -p var` and use a bind mount) on first boot. To customize your family roster in Docker without rebuilding the image, copy or write your custom roster to `/app/var/family.local.json` inside the persistent `burrow-data` volume (for example: `docker compose cp data/family.local.json burrow:/app/var/family.local.json && docker compose exec burrow bun run reset-family --yes`), or set `BURROW_FAMILY_CONFIG`.
 
