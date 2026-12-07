@@ -11,6 +11,11 @@
  * what a screen reader (and a colourblind reader) goes by.
  */
 
+import type { ReactNode } from 'react';
+import type { HouseThemeId } from '../../shared/house-themes.ts';
+import { THEME_ICON_PATHS } from './theme-icons.tsx';
+import { useHouseTheme } from './theme.ts';
+
 const PATHS = {
   music: <><path d="M10 18V5l10-2v13M10 8l10-2" /><ellipse cx="7" cy="18" rx="3" ry="2" /><ellipse cx="17" cy="16" rx="3" ry="2" /></>,
   book: (
@@ -215,10 +220,17 @@ export type IconName = keyof typeof PATHS;
 
 export const ICON_NAMES = Object.keys(PATHS) as IconName[];
 
+/** The icon `name` as the house theme on screen draws it: its own drawing where it has one, else the house's. */
+export function themedPaths(name: IconName, theme: HouseThemeId): ReactNode {
+  const redrawn = THEME_ICON_PATHS[theme] as Partial<Record<IconName, ReactNode>> | undefined;
+  return redrawn?.[name] ?? PATHS[name];
+}
+
 export function Icon({ name, className = 'i' }: { name: IconName; className?: string }) {
+  const theme = useHouseTheme();
   return (
     <svg className={className} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      {PATHS[name]}
+      {themedPaths(name, theme)}
     </svg>
   );
 }

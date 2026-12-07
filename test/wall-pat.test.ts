@@ -1149,7 +1149,7 @@ describe('ISC-9, ISC-94 and the repo guards: told without colour, moved without 
     expect(CSS).not.toMatch(/transition\s*:[^;]*background/i);
     expect(CSS).not.toMatch(/transition\s*:[^;]*colou?r/i);
     const used = new Set([...CSS.matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1]));
-    for (const name of used) expect(name!, 'a known token').toMatch(/^--(pat-[\w-]+|surface|ink|ink-2|line|gold|gold-ink|accent|on-bg|on-bg-2)$/);
+    for (const name of used) expect(name!, 'a known token').toMatch(/^--(pat-[\w-]+|surface|ink|ink-2|line|gold|gold-ink|accent|on-bg|on-bg-2|wall-door-radius|wall-display)$/);
   });
 
   test('her controls are real buttons at least 64 px each way', () => {

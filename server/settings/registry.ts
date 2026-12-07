@@ -18,9 +18,11 @@
 import { badRequest } from '../lib/http.ts';
 import { isNetEntry } from '../lib/nets.ts';
 import { FEATURE_ID } from '../features.ts';
+import { HOUSE_THEMES } from '../../shared/house-themes.ts';
 
 export type SettingGroupId =
   | 'house'
+  | 'look'
   | 'features'
   | 'network'
   | 'home-assistant'
@@ -34,6 +36,7 @@ export type SettingGroup = { id: SettingGroupId; label: string; note: string };
 
 export const SETTING_GROUPS: readonly SettingGroup[] = [
   { id: 'house', label: 'House & branding', note: 'names, timezone and demo stand-ins' },
+  { id: 'look', label: 'Theme', note: 'how the house looks' },
   { id: 'features', label: 'Features', note: 'which parts of The Burrow the family uses' },
   { id: 'home-assistant', label: 'Home Assistant', note: 'lights, weather, speakers and scripts' },
   { id: 'music-assistant', label: 'Music Assistant', note: 'what the speakers can play' },
@@ -55,7 +58,8 @@ export type SettingKind =
   | 'nets'
   | 'speakers'
   | 'username'
-  | 'features';
+  | 'features'
+  | 'theme';
 
 export type SettingDef = {
   /** The environment name, and the row's key. */
@@ -114,6 +118,15 @@ export const SETTINGS: readonly SettingDef[] = [
     key: 'BURROW_DEMO_MODE', group: 'house', kind: 'choice', applies: 'live', choices: ON_OFF,
     label: 'Demo stand-ins', help: 'Sample events, photos and a sample house for anything not connected.',
     fallback: 'on',
+  },
+
+  // ── theme ──
+  {
+    key: 'BURROW_THEME', group: 'look', kind: 'theme', applies: 'live',
+    choices: HOUSE_THEMES.map((theme) => ({ value: theme.id, label: theme.name, note: theme.note })),
+    label: 'House theme',
+    help: 'Colours, fonts, box shapes, icons and pictures for every screen and the kitchen wall. Nothing moves; the wall changes on its next refresh.',
+    fallback: 'Everyday',
   },
 
   // ── features (M6) ──
@@ -452,7 +465,8 @@ export function normalizeSetting(def: SettingDef, raw: unknown): string {
       return text;
     case 'url':
       return url(text, def);
-    case 'choice': {
+    case 'choice':
+    case 'theme': {
       const value = text.toLowerCase();
       if (!def.choices?.some((choice) => choice.value === value)) {
         throw badRequest(`${def.label} must be one of: ${(def.choices ?? []).map((choice) => choice.value).join(', ')}`);

@@ -4,6 +4,7 @@ import { App } from './App.tsx';
 import { documentRetired, onRetired, takeDown, watchDocument } from './kept.ts';
 import { personActed } from './kept.ts';
 import './app.css';
+import './themes.css';
 import './map-batch.css';
 import './owlery-canvas.css';
 import './family-shell.css';

@@ -2,8 +2,10 @@
  * House season and theme contract.
  *
  * Kept minimal for the open-source starter so the Everyday (`base`) jewel theme
- * works without the seasonal Christmas module.
+ * works without the seasonal Christmas module. The house themes chosen at the
+ * Keeper's Desk (shared/house-themes.ts) are Everyday's season in another look.
  */
+import { isHouseTheme, type HouseThemeId } from './house-themes.ts';
 
 export const SEASON_NAMES = ['base', 'halloween', 'christmas'] as const;
 export type SeasonName = (typeof SEASON_NAMES)[number];
@@ -11,7 +13,8 @@ export const SEASON_THEMES = SEASON_NAMES;
 export type SeasonTheme = SeasonName;
 
 export const THEME_NAMES = ['base', 'halloween', 'christmas', 'christmas-evergreen', 'christmas-gingerbread'] as const;
-export type ThemeName = (typeof THEME_NAMES)[number];
+/** A `data-theme` word: a season's own look, or a house theme (Everyday's season in another look). */
+export type ThemeName = (typeof THEME_NAMES)[number] | HouseThemeId;
 
 export const SEASON_CHOICES = ['auto', 'off', 'christmas', 'halloween'] as const;
 export type SeasonChoice = (typeof SEASON_CHOICES)[number];
@@ -36,6 +39,19 @@ export function isChristmasSeason(season: Pick<SeasonPayload, 'name'>): boolean 
 
 export function isSeasonTheme(raw: string | undefined): raw is SeasonTheme {
   return raw !== undefined && (SEASON_THEMES as readonly string[]).includes(raw);
+}
+
+/**
+ * The season a stamped `data-theme` word stands for: a house theme is Everyday
+ * in its own look, a Christmas look is Christmas, Halloween is Halloween, and
+ * anything else is Everyday.
+ */
+export function seasonOfTheme(raw: string | undefined): SeasonPayload {
+  if (raw === undefined) return BASE_SEASON;
+  if (isHouseTheme(raw)) return { name: 'base', theme: raw };
+  if (raw === 'halloween') return { name: 'halloween', theme: 'halloween' };
+  if ((THEME_NAMES as readonly string[]).includes(raw)) return { name: 'christmas', theme: raw as ThemeName };
+  return BASE_SEASON;
 }
 
 export const PLACES = {

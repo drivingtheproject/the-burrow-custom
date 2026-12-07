@@ -10,7 +10,7 @@
 
 /* ═══════════════ the home: a parent's card (cream, --ink*) ═══════════════ */
 .zm { position: relative; margin-top: var(--sp-5); padding: var(--sp-5) var(--sp-4) var(--sp-4); container-type: inline-size; color: var(--ink); }
-.zm::before { content: ''; position: absolute; inset: 5px; border: 1px solid var(--line-soft); border-radius: var(--radius-sm); pointer-events: none; }
+.zm::before { content: ''; position: absolute; inset: 5px; border: 1px var(--card-frame-style) var(--card-frame); border-radius: var(--radius-sm); pointer-events: none; }
 .zm-head { display: flex; align-items: center; gap: var(--sp-3); }
 .zm-broom { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; background-color: var(--surface-2); border: 1.5px solid var(--line-soft); color: var(--gold-ink); }
 .zm-broom svg.i { width: 26px; height: 26px; }

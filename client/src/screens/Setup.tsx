@@ -28,12 +28,15 @@ import { Icon } from '../icons.tsx';
 import { BackupCard, FirstPasswordsLine } from './SetupBackup.tsx';
 import { FirstStepsCard, needsFirstSteps } from './SetupStart.tsx';
 import { navIcon } from '../nav.ts';
+import { HOUSE_THEMES, houseThemeName } from '../../../shared/house-themes.ts';
+import { paintTheme } from '../theme.ts';
 import '../setup.css';
 
 // ── pure helpers (tested in test/setup-ui.test.tsx) ──────────────────────────
 
 export const GROUP_GLYPHS: Readonly<Record<string, string>> = {
   house: '🏠',
+  look: '🎨',
   features: '🧩',
   'home-assistant': '🕯',
   'music-assistant': '🎵',
@@ -101,6 +104,8 @@ export function groupNote(group: string, settings: readonly SetupSetting[]): str
       const keys = inGroup(settings, 'ai').filter((setting) => setting.secret && isSet(setting)).length;
       return keys ? `${keys} key${keys > 1 ? 's' : ''} saved` : 'No keys saved';
     }
+    case 'look':
+      return houseThemeName(value('BURROW_THEME') ?? 'base');
     case 'features': {
       const setting = find(settings, 'BURROW_FEATURES_OFF');
       const off = featuresOffIn(setting?.value ?? '', setting?.choices ?? []);
@@ -489,6 +494,68 @@ function ChoiceField({
           </button>
         ))}
       </span>
+      <Help setting={setting} />
+      <ResetLink setting={setting} onReset={onReset} busy={busy} />
+    </div>
+  );
+}
+
+/**
+ * The house theme: one tile per theme, each drawn in that theme's own tokens
+ * (`data-theme-preview`), so the tile is its own preview. Choosing one and
+ * saving the group paints the whole house in it.
+ */
+export function ThemeField({
+  setting,
+  value,
+  saved,
+  onType,
+  onReset,
+  busy,
+}: {
+  setting: SetupSetting;
+  value: string;
+  saved: string;
+  onType: (value: string) => void;
+  onReset: (key: string) => void;
+  busy: boolean;
+}) {
+  const chosen = value || 'base';
+  const inUse = saved || 'base';
+  return (
+    <div className="ad-field ad-field-wide setup-field">
+      <FieldHead setting={setting} />
+      <div className="setup-themes" role="radiogroup" aria-label={setting.label}>
+        {(setting.choices ?? []).map((choice) => {
+          const fonts = HOUSE_THEMES.find((theme) => theme.id === choice.value)?.fonts ?? '';
+          return (
+            <button
+              key={choice.value}
+              type="button"
+              role="radio"
+              className="setup-theme"
+              data-theme-preview={choice.value}
+              aria-checked={chosen === choice.value}
+              disabled={busy || setting.env_only}
+              onClick={() => onType(choice.value)}
+            >
+              <span className="setup-theme-preview" aria-hidden="true">
+                <span className="setup-theme-ground" />
+                <span className="setup-theme-card"><b>Aa</b><i /><em /></span>
+                <span className="setup-theme-emblem" />
+              </span>
+              <span className="setup-theme-words">
+                <strong>{choice.label}</strong>
+                {choice.note ? <small>{choice.note}</small> : null}
+                {fonts ? <small className="setup-theme-fonts">{fonts}</small> : null}
+              </span>
+              {chosen === choice.value ? (
+                <span className="setup-theme-state">{chosen === inUse ? '✓ In use' : '✓ Chosen · save to use it'}</span>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
       <Help setting={setting} />
       <ResetLink setting={setting} onReset={onReset} busy={busy} />
     </div>
@@ -1071,6 +1138,8 @@ export function GroupEditor({
     try {
       const answer = await api.adminSaveSettings(changes);
       onData(answer);
+      // A new house theme repaints this screen at once; every other screen and the wall take it on their next read.
+      if ('BURROW_THEME' in changes) paintTheme(find(answer.settings, 'BURROW_THEME')?.value || 'base');
       setEdits({});
       setReplacing(new Set());
       const later = Object.keys(changes).some((key) => find(answer.settings, key)?.applies === 'restart');
@@ -1088,7 +1157,9 @@ export function GroupEditor({
     setBusy(true);
     setNotice(null);
     try {
-      onData(await api.adminResetSetting(key));
+      const answer = await api.adminResetSetting(key);
+      onData(answer);
+      if (key === 'BURROW_THEME') paintTheme(find(answer.settings, 'BURROW_THEME')?.value || 'base');
       setEdits((current) => {
         const next = { ...current };
         delete next[key];
@@ -1191,6 +1262,9 @@ export function GroupEditor({
           }
           if (setting.kind === 'choice') {
             return <ChoiceField key={setting.key} setting={setting} value={value} onType={(typed) => type(setting.key, typed)} onReset={reset} busy={busy} />;
+          }
+          if (setting.kind === 'theme') {
+            return <ThemeField key={setting.key} setting={setting} value={value} saved={setting.value ?? ''} onType={(typed) => type(setting.key, typed)} onReset={reset} busy={busy} />;
           }
           if (setting.kind === 'speakers' && probe?.ok && probe.speakers.length) {
             return <SpeakerChooser key={setting.key} setting={setting} value={value} options={probe.speakers} onType={(typed) => type(setting.key, typed)} onReset={reset} busy={busy} />;

@@ -46,7 +46,7 @@
   box-shadow: 0 0 0 3px var(--line), 0 0 0 11px var(--wall-shade-3), 0 30px 70px var(--wall-shade-2);
 }
 .wall-ts-sheet::before {
-  content: ""; position: absolute; inset: 10px; border: 1.5px solid var(--line-soft); border-radius: 10px; pointer-events: none;
+  content: ""; position: absolute; inset: 10px; border: 1.5px var(--card-frame-style) var(--card-frame); border-radius: max(4px, calc(var(--wall-card-radius) - 6px)); pointer-events: none;
 }
 /* No weight of its own (:where), so each button's own rule below sets its size. */
 .wall-ts-sheet :where(button) { font: inherit; margin: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; }

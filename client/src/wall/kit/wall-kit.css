@@ -58,7 +58,7 @@
   box-shadow: 0 0 0 2px var(--line), 0 0 0 8px var(--wall-shade-1), 0 18px 40px var(--wall-shade-2);
 }
 .wall-kit-pad::before {
-  content: ""; position: absolute; inset: 9px; border: 1.5px solid var(--line-soft); border-radius: 4px; pointer-events: none;
+  content: ""; position: absolute; inset: 9px; border: 1.5px var(--card-frame-style) var(--card-frame); border-radius: max(3px, calc(var(--wall-card-radius) - 9px)); pointer-events: none;
 }
 .wall-kit-pad-head { margin: 0; font-size: 46px; font-weight: 600; line-height: 1.1; white-space: nowrap; color: var(--ink); }
 .wall-kit-dots { display: flex; gap: 30px; margin: 22px 0 24px; }

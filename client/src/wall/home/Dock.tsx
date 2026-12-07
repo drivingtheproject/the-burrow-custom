@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { WALL_DOCK, type WallDoor } from '../contract.ts';
+import { useThemedHouse } from '../views/WallViewBar.tsx';
 
 const ICONS: Record<WallDoor, ReactNode> = {
   day: <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="10" width="34" height="31" rx="4" /><path d="M7 19h34M16 6v8M32 6v8M15 27h6M27 27h6M15 34h6" /></svg>,
@@ -13,6 +14,7 @@ const ICONS: Record<WallDoor, ReactNode> = {
  * its slot and its wider share of the row.
  */
 export function Dock({ onDoor, pat }: { onDoor: (door: WallDoor) => void; pat: ReactNode }) {
+  const themedHouse = useThemedHouse();
   return (
     <nav className="wall-dock" data-wall-card="dock" aria-label="The wall's doors">
       {WALL_DOCK.map((door) => door.id === 'pat'
@@ -20,7 +22,7 @@ export function Dock({ onDoor, pat }: { onDoor: (door: WallDoor) => void; pat: R
         : (
           <div key={door.id} className="wall-door-slot">
             <button type="button" className="wall-door" data-wall-door={door.id} onClick={() => onDoor(door.id)}>
-              {ICONS[door.id]}
+              {door.id === 'house' && themedHouse ? <svg viewBox="0 0 48 48" aria-hidden="true">{themedHouse}</svg> : ICONS[door.id]}
               <span className="wall-door-words"><b>{door.label}</b><span>{door.sub}</span></span>
             </button>
           </div>

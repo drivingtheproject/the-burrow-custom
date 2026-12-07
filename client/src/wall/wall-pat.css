@@ -240,10 +240,11 @@
   gap: 24px;
   min-width: 64px;
   min-height: 64px;
-  border-radius: 14px;
+  border-radius: var(--wall-door-radius);
   border: 2px solid var(--pat-door-line);
   font-family: inherit;
-  color: var(--on-bg);
+  /* Pat's door paints its own teal in every look, so its words keep their own light ink. */
+  color: var(--pat-ink);
   background:
     radial-gradient(ellipse at 22% 50%, var(--pat-wash), transparent 60%),
     linear-gradient(180deg, var(--pat-door-1), var(--pat-door-2));
@@ -255,6 +256,7 @@
 .wall-pat-door-words { text-align: left; }
 .wall-pat-door-words b {
   display: block;
+  font-family: var(--wall-display);
   font-size: 36px;
   font-weight: 600;
   letter-spacing: .13em;
@@ -264,7 +266,7 @@
   font-size: 22px;
   letter-spacing: .02em;
   white-space: nowrap;
-  color: var(--on-bg-2);
+  color: var(--pat-ink-2);
 }
 
 .wall-pat-orb {

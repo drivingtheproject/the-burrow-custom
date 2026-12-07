@@ -16,6 +16,9 @@
  * the client names an entry. While both are empty the sweep says so and passes.
  */
 
+import { themeKitRoot } from '../../../../shared/theme-kit.ts';
+import { currentHouseTheme } from '../../theme.ts';
+
 /** Where the kit is served from: client/public/wall/kit/ in the build. */
 export const KIT_ROOT = '/wall/kit';
 
@@ -112,11 +115,19 @@ export type KitLists = Readonly<Record<KitPlace, readonly KitEntry[]>>;
  * A kit picture as it is drawn: the file it is served from and its words. Null
  * when the kit holds no such picture, or holds it only for the other ground.
  */
-export function kitPicture(place: KitPlace, key: string, on: 'card' | 'ground' = 'card', kit: KitLists = KIT): { src: string; label: string } | null {
+export function kitPicture(
+  place: KitPlace,
+  key: string,
+  on: 'card' | 'ground' = 'card',
+  kit: KitLists = KIT,
+  theme: string = currentHouseTheme(),
+): { src: string; label: string } | null {
   const entry = kit[place].find((item) => item.key === key);
   if (!entry) return null;
   if (on === 'ground' && !entry.ground) return null;
-  const folder = place === 'root' ? KIT_ROOT : `${KIT_ROOT}/${place}`;
+  // A house theme's copy of the kit is the same drawing in its colours (shared/theme-kit.ts).
+  const root = themeKitRoot(theme) ?? KIT_ROOT;
+  const folder = place === 'root' ? root : `${root}/${place}`;
   return { src: `${folder}/${key}${on === 'ground' ? '.ground' : ''}.svg`, label: entry.label };
 }
 

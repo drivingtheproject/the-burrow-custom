@@ -12,6 +12,7 @@
  */
 import { useState } from 'react';
 import { KIT, kitPicture, type KitLists, type KitPlace } from './kit.ts';
+import { useHouseTheme } from '../../theme.ts';
 
 export type KitPictureProps = {
   place: KitPlace;
@@ -26,7 +27,8 @@ export type KitPictureProps = {
 };
 
 export function KitPicture({ place, name, on, size, kit = KIT }: KitPictureProps) {
-  const picture = kitPicture(place, name, on, kit);
+  const theme = useHouseTheme();
+  const picture = kitPicture(place, name, on, kit, theme);
   const [failed, setFailed] = useState<string | null>(null);
   if (!picture || failed === picture.src) return null;
   return (
