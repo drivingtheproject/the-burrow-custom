@@ -214,7 +214,8 @@
   animation-delay: calc(var(--step) * 600ms + var(--wmf-decor-d));
 }
 .wmf-print svg { display: block; width: 100%; height: 100%; }
-.wmf-print path { fill: var(--ink); }
+.wmf-print .step-fill { fill: var(--ink); }
+.wmf-print .step-line { fill: none; stroke: var(--ink); stroke-width: 1.1; stroke-linecap: round; }
 @keyframes wmf-step { 0% { opacity: 0; } 8% { opacity: .9; } 45% { opacity: .8; } 70%, 100% { opacity: 0; } }
 .wmf-ink-in .wmf-prints, .wmf-ink-in .wmf-dogs { animation: wmf-fadein var(--wmf-decor-dur) ease-out var(--wmf-decor-d) both; }
 .wmf-ink-out .wmf-prints, .wmf-ink-out .wmf-dogs { animation: wmf-fadeout var(--wmf-fade-out) ease-in both; }

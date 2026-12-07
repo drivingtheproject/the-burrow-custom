@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup · Draw your house (the Map's floor-plan editor)</title>
+<style>
+/* ============================================================
+   Tokens copied from design/tokens.css: structural + Everyday (base), and the
+   Backyard house theme for the last view. Everything below uses var() only.
+   ============================================================ */
+:root, [data-t="base"] {
+  --radius: 4px; --radius-sm: 3px;
+  --display: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --body: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --bg: #0d3b39; --bg-2: #0a302e;
+  --surface: #f8f0de; --surface-2: #f0e4c9; --surface-3: #e6d5b2;
+  --line: #c9a227; --line-soft: #d9c48f;
+  --ink: #1c2a29; --ink-2: #5c5340; --ink-3: #7a6f56;
+  --on-bg: #f8f0de; --on-bg-2: #dcc99a; --on-bg-3: #b7a679; --on-accent: #e8b93f; --on-ok: #8fd0a8;
+  --accent: #8e2b2b; --accent-ink: #8e2b2b; --accent-2: #0f4c4a; --gold: #b8912a; --gold-ink: #735614;
+  --shadow: 5px 5px 0 rgba(12,44,42,.45); --shadow-sm: 2px 2px 0 rgba(12,44,42,.45);
+  --candle: #e8b93f; --candle-halo: rgba(232,185,63,.28);
+  --map-ink: #3a2213; --map-ink-fine: #6a4528; --map-paper: #f1e4c4; --map-paper-2: #e6d3a8;
+  --grid: rgba(92,83,64,.13); --grid-major: rgba(92,83,64,.24);
+  --select: #1f6fd1; --select-wash: rgba(31,111,209,.10);
+  --trace: rgba(40,40,40,.55);
+}
+[data-t="backyard"] {
+  --display: 'Fredoka', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+  --body: 'Fredoka', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+  --bg: #a6d8f5; --bg-2: #8fcbef;
+  --surface: #f7fbff; --surface-2: #eaf4fd; --surface-3: #dcebf8;
+  --line: #2a3557; --line-soft: #c9ddef;
+  --ink: #1f2d4a; --ink-2: #44516b; --on-bg: #16294b; --on-bg-2: #2c4270; --on-accent: #7f330c;
+  --accent: #b5501a; --accent-ink: #a0450f;
+  --candle: #f0a35e; --candle-halo: rgba(240,163,94,.30);
+  --map-ink: #2a3557; --map-ink-fine: #5a6a8f; --map-paper: #f2f7fc; --map-paper-2: #dfeaf5;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background-color: #10151a; color: #e8e8e8; font: 14px/1.45 system-ui, sans-serif; }
+/* ---------------- mockup chrome (not part of the design) ---------------- */
+.mk { max-width: 1320px; margin: 0 auto; padding: 22px 20px 60px; }
+.mk h1 { margin: 0 0 6px; font: 600 26px system-ui; }
+.mk p.lede { margin: 0 0 14px; max-width: 980px; color: #b9c0c6; }
+.mk-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
+.mk-tabs button { min-height: 36px; padding: 6px 14px; border: 1px solid #44505a; border-radius: 6px; background: #1b232b; color: #e8e8e8; font: inherit; cursor: pointer; }
+.mk-tabs button[aria-pressed="true"] { background: #e8e8e8; color: #10151a; }
+.mk-frame-label { margin: 0 0 6px; color: #8d99a3; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+.mk-note { margin: 12px 0 0; color: #b9c0c6; max-width: 1100px; }
+.mk-note b { color: #fff; }
+.view { display: none; }
+.view.on { display: block; }
+
+/* ---------------- the desk frame, 1280 x 800 ---------------- */
+.desk { position: relative; width: 1280px; height: 800px; overflow: hidden; display: grid; grid-template-rows: 64px 1fr 34px; background-color: var(--bg); color: var(--on-bg); font-family: var(--body); border: 1px solid #333; }
+.top { display: flex; align-items: center; gap: 14px; padding: 0 16px; border-bottom: 1px solid var(--line); background-color: var(--bg-2); }
+.top .crumb { font: 11px var(--display); letter-spacing: .22em; text-transform: uppercase; color: var(--on-bg-3); }
+.top h2 { margin: 0; font: 500 21px var(--display); color: var(--on-bg); }
+.floors { display: flex; gap: 6px; margin-left: 18px; }
+.floors button, .top .btn, .rail button, .pal button, .insp button, .seg button { font: inherit; cursor: pointer; }
+.floors button { min-height: 40px; padding: 6px 14px; border: 1px solid var(--on-bg-3); border-radius: var(--radius-sm); background: transparent; color: var(--on-bg-2); font: 13px var(--display); letter-spacing: .06em; }
+.floors button[aria-pressed="true"] { border-color: var(--line); color: var(--on-bg); background-color: color-mix(in srgb, var(--surface) 10%, transparent); box-shadow: inset 0 -3px 0 var(--on-accent); }
+.top .sp { flex: 1; }
+.top .state { font-size: 12px; color: var(--on-bg-2); text-align: right; line-height: 1.25; }
+.top .state b { display: block; color: var(--on-accent); font: 11px var(--display); letter-spacing: .14em; text-transform: uppercase; }
+.btn { min-height: 40px; padding: 8px 14px; border: 1px solid var(--accent); border-radius: var(--radius-sm); background-color: var(--accent); color: var(--surface); font: 12px var(--display) !important; letter-spacing: .12em; text-transform: uppercase; }
+.btn.quiet { background-color: transparent; border-color: var(--on-bg-3); color: var(--on-bg); }
+.btn.card-quiet { background-color: var(--surface-3); border-color: var(--line); color: var(--ink-2); }
+.work { display: grid; grid-template-columns: 76px 1fr 300px; min-height: 0; }
+/* the tool rail */
+.rail { display: flex; flex-direction: column; gap: 4px; padding: 8px 6px; border-right: 1px solid var(--line); background-color: var(--bg-2); }
+.rail button { display: grid; justify-items: center; gap: 2px; min-height: 58px; padding: 6px 2px; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--on-bg-2); font-size: 11px; }
+.rail button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.rail button[aria-pressed="true"] { border-color: var(--line); color: var(--on-bg); background-color: color-mix(in srgb, var(--surface) 12%, transparent); }
+.rail hr { width: 70%; border: 0; border-top: 1px solid var(--on-bg-3); margin: 4px 0; opacity: .5; }
+/* the canvas */
+.canvas { position: relative; min-width: 0; overflow: hidden; background-color: var(--surface-2); }
+.canvas svg.plan { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pal { position: absolute; left: 12px; right: 12px; top: 10px; display: flex; gap: 6px; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius); background-color: var(--surface); box-shadow: var(--shadow-sm); z-index: 2; }
+.pal span.lbl { align-self: center; padding: 0 8px 0 4px; font: 11px var(--display); letter-spacing: .16em; text-transform: uppercase; color: var(--gold-ink); }
+.pal button { display: grid; justify-items: center; gap: 2px; min-width: 66px; min-height: 52px; padding: 4px 6px; border: 1px solid var(--line-soft); border-radius: var(--radius-sm); background-color: var(--surface-2); color: var(--ink); font-size: 11px; }
+.pal button svg { width: 24px; height: 24px; }
+.pal button[aria-pressed="true"] { border-color: var(--select); box-shadow: inset 0 0 0 1px var(--select); }
+.hint { position: absolute; left: 12px; bottom: 10px; padding: 6px 10px; border-radius: var(--radius-sm); background-color: var(--ink); color: var(--surface); font-size: 12px; z-index: 2; }
+.zoom { position: absolute; right: 12px; bottom: 10px; display: flex; gap: 4px; z-index: 2; }
+.zoom button { min-width: 36px; min-height: 36px; border: 1px solid var(--line); border-radius: var(--radius-sm); background-color: var(--surface); color: var(--ink); font: 16px system-ui; }
+.zoom span { align-self: center; padding: 0 8px; font-size: 12px; color: var(--ink-2); }
+/* the inspector */
+.insp { overflow: auto; padding: 14px; border-left: 1px solid var(--line); background-color: var(--surface); color: var(--ink); }
+.insp .eyebrow { margin: 0; font: 11px var(--display); letter-spacing: .22em; text-transform: uppercase; color: var(--gold-ink); }
+.insp h3 { margin: 2px 0 10px; font: 500 20px var(--display); }
+.insp label { display: grid; gap: 4px; margin: 0 0 10px; font: 11px var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); }
+.insp input, .insp select { min-height: 38px; padding: 6px 9px; border: 1px solid var(--line-soft); border-radius: var(--radius-sm); background-color: var(--surface-2); color: var(--ink); font: 14px var(--body); letter-spacing: 0; text-transform: none; }
+.insp .row { display: flex; gap: 8px; }
+.insp .row > * { flex: 1; min-width: 0; }
+.insp input, .insp select { width: 100%; min-width: 0; }
+.insp .found { margin: -4px 0 10px; border: 1px solid var(--line-soft); border-radius: var(--radius-sm); }
+.insp .found div { display: flex; justify-content: space-between; gap: 8px; padding: 6px 9px; border-bottom: 1px solid var(--line-soft); font-size: 13px; }
+.insp .found div:last-child { border-bottom: 0; }
+.insp .found div[aria-selected="true"] { background-color: var(--select-wash); box-shadow: inset 3px 0 0 var(--select); }
+.insp .found small { color: var(--ink-2); font-family: ui-monospace, monospace; font-size: 11px; }
+.insp .note { margin: 0 0 10px; font-size: 12.5px; color: var(--ink-2); }
+.insp .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.insp .chips span { padding: 3px 9px; border: 1px solid var(--line-soft); border-radius: 999px; font-size: 12px; }
+.insp .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.insp .list { margin: 0 0 12px; padding: 0; list-style: none; border-top: 1px solid var(--line-soft); }
+.insp .list li { display: flex; justify-content: space-between; padding: 7px 2px; border-bottom: 1px solid var(--line-soft); font-size: 13px; }
+.insp .list li small { color: var(--ink-2); }
+.seg { display: flex; border: 1px solid var(--line-soft); border-radius: var(--radius-sm); overflow: hidden; margin-bottom: 10px; }
+.seg button { flex: 1; min-height: 36px; border: 0; background: var(--surface-2); color: var(--ink-2); font-size: 12px; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.foot { display: flex; align-items: center; gap: 18px; padding: 0 16px; border-top: 1px solid var(--line); background-color: var(--bg-2); color: var(--on-bg-2); font-size: 12px; }
+.foot b { color: var(--on-bg); font-weight: 600; }
+
+/* the start card */
+.start { position: absolute; inset: 0; display: grid; place-items: center; background-color: color-mix(in srgb, var(--bg) 55%, transparent); z-index: 5; }
+.start .card { width: 760px; padding: 26px 28px; border: 2px solid var(--line); border-radius: var(--radius); background-color: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.start h3 { margin: 2px 0 6px; font: 500 28px var(--display); }
+.start p { margin: 0 0 18px; color: var(--ink-2); }
+.start .ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.start .way { display: grid; gap: 8px; align-content: start; min-height: 188px; padding: 14px; border: 1px solid var(--line-soft); border-radius: var(--radius); background-color: var(--surface-2); text-align: left; cursor: pointer; font: inherit; color: var(--ink); }
+.start .way.first { border: 2px solid var(--accent); }
+.start .way svg { width: 44px; height: 44px; fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.start .way strong { font: 600 17px var(--display); }
+.start .way small { color: var(--ink-2); font-size: 13px; }
+.start .way em { justify-self: start; margin-top: auto; padding: 2px 8px; border-radius: 999px; background-color: var(--accent); color: var(--surface); font: 11px var(--display); letter-spacing: .1em; text-transform: uppercase; font-style: normal; }
+.start .floors-q { display: flex; align-items: center; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line-soft); font-size: 14px; color: var(--ink-2); }
+
+/* ---------------- the wall frame, 1920 x 1080 shown at half size ---------------- */
+.wallwrap { width: 960px; height: 540px; overflow: hidden; border: 1px solid #333; }
+.wall { width: 1920px; height: 1080px; transform: scale(.5); transform-origin: 0 0; display: grid; grid-template-rows: 112px 1fr; background-color: var(--bg); color: var(--on-bg); font-family: var(--body); }
+.wbar { display: flex; align-items: center; gap: 24px; padding: 0 34px; }
+.wbar .home { min-height: 80px; padding: 0 28px; border: 2px solid var(--line); border-radius: 14px; background: var(--bg-2); color: var(--on-bg); font: 600 30px var(--display); letter-spacing: .1em; }
+.wbar h1 { margin: 0; font: 600 50px var(--display); letter-spacing: .3em; color: var(--on-accent); }
+.wbar p { margin: 0; font-size: 24px; color: var(--on-bg-2); }
+.wbody { display: grid; grid-template-columns: 420px 1fr 1fr; gap: 0; margin: 0 24px 24px; border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 2px var(--line); }
+.wside { padding: 26px 26px; background-color: var(--map-paper); color: var(--ink); border-right: 2px solid var(--map-ink-fine); }
+.wside h2 { margin: 0 0 4px; font: italic 500 40px var(--display); color: var(--map-ink); text-align: center; }
+.wside .sub { margin: 0 0 22px; text-align: center; font-size: 20px; color: var(--map-ink-fine); font-style: italic; }
+.wside h3 { margin: 18px 0 10px; font: 600 20px var(--display); letter-spacing: .24em; text-transform: uppercase; color: var(--gold-ink); }
+.wside .spell { display: flex; align-items: center; justify-content: space-between; min-height: 64px; margin-bottom: 12px; padding: 0 20px; border: 2px solid var(--map-ink-fine); border-radius: 10px; font-size: 26px; color: var(--map-ink); }
+.wside .key { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; font-size: 19px; color: var(--map-ink-fine); }
+.wsheet { position: relative; background-color: var(--map-paper); border-right: 2px dashed var(--map-ink-fine); }
+.wsheet:last-child { border-right: 0; }
+.wsheet h4 { position: absolute; left: 0; right: 0; top: 18px; margin: 0; text-align: center; font: 600 24px var(--display); letter-spacing: .3em; text-transform: uppercase; color: var(--map-ink); }
+.wsheet svg { position: absolute; left: 20px; right: 20px; top: 70px; bottom: 20px; width: calc(100% - 40px); height: calc(100% - 90px); }
+
+/* ---------------- the plan's own drawing classes ---------------- */
+.g-grid { stroke: var(--grid); stroke-width: 1; }
+.g-grid-major { stroke: var(--grid-major); stroke-width: 1; }
+.trace-img { opacity: .55; }
+.trace-line { fill: none; stroke: var(--trace); stroke-width: 2.2; }
+.trace-fine { fill: none; stroke: var(--trace); stroke-width: 1; }
+.trace-word { fill: var(--trace); font: 12px system-ui; }
+.room { fill: color-mix(in srgb, var(--surface) 78%, transparent); stroke: var(--map-ink); stroke-width: 5; stroke-linejoin: miter; }
+.room.sel { fill: var(--select-wash); }
+.room-sel-outline { fill: none; stroke: var(--select); stroke-width: 2; stroke-dasharray: 6 4; }
+.handle { fill: var(--surface); stroke: var(--select); stroke-width: 2; }
+.room-name { fill: var(--map-ink); font: 600 15px var(--display); text-anchor: middle; }
+.room-area { fill: var(--ink-2); font: 12px var(--body); text-anchor: middle; }
+.dim { stroke: var(--select); stroke-width: 1.2; }
+.dim-word { fill: var(--select); font: 600 12px system-ui; text-anchor: middle; }
+.door-gap { stroke: var(--surface-2); stroke-width: 7; }
+.door-leaf { stroke: var(--map-ink); stroke-width: 2; }
+.door-swing { fill: none; stroke: var(--map-ink-fine); stroke-width: 1.2; stroke-dasharray: 3 3; }
+.win { stroke: var(--surface); stroke-width: 6; }
+.win-l { stroke: var(--map-ink); stroke-width: 1.4; }
+.furn { fill: color-mix(in srgb, var(--map-ink-fine) 10%, transparent); stroke: var(--map-ink-fine); stroke-width: 1.4; }
+.furn-line { fill: none; stroke: var(--map-ink-fine); stroke-width: 1.2; }
+.dev { fill: var(--surface); stroke: var(--ink); stroke-width: 1.6; }
+.dev-ink { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.dev-sel { fill: none; stroke: var(--select); stroke-width: 2.4; }
+.dev-lit { fill: var(--candle); }
+.halo { fill: var(--candle-halo); }
+.ghost { opacity: .45; }
+.snap { stroke: var(--select); stroke-width: 1; stroke-dasharray: 4 4; }
+/* on the wall, the same plan drawn in the Map's ink */
+.w .room { fill: transparent; stroke-width: 7; }
+.w .room-name { font-size: 22px; }
+.w .door-gap { stroke: var(--map-paper); stroke-width: 9; }
+.w .win { stroke: var(--map-paper); }
+.step { fill: var(--map-ink); }
+.ribbon { fill: var(--map-paper); stroke: var(--map-ink-fine); stroke-width: 1.2; }
+</style>
+</head>
+<body>
+<div class="mk">
+  <h1>Draw your house: the Map's floor-plan editor</h1>
+  <p class="lede">Mockup for approval, not wired yet. It is a new area of the Keeper's Desk, under <b>The Map → Draw your house</b>, built for a computer and a mouse. You draw floors and rooms on a half-metre grid, over a picture of your real floor plan if you have one. Then you add doors, windows and furniture, and place your Home Assistant devices in the rooms. When you put it on the Map, your drawing replaces the sample house on the phone, the desk, the kitchen wall and the Keeper's map, in whatever theme the house wears. The footsteps then walk only on your floor, around your furniture.</p>
+  <div class="mk-tabs" role="tablist">
+    <button type="button" data-v="start" aria-pressed="false">1 · First time: how to start</button>
+    <button type="button" data-v="trace" aria-pressed="false">2 · Trace: set the picture's scale</button>
+    <button type="button" data-v="edit" aria-pressed="true">3 · Drawing: rooms, doors, furniture, devices</button>
+    <button type="button" data-v="wall" aria-pressed="false">4 · On the kitchen wall · Everyday</button>
+    <button type="button" data-v="wall-by" aria-pressed="false">5 · On the kitchen wall · Backyard</button>
+  </div>
+
+  <section class="view" id="v-start">
+    <p class="mk-frame-label">Desk · 1280 × 800 · The Map → Draw your house, the first time</p>
+    <div class="desk" data-t="base" id="desk-start"></div>
+    <p class="mk-note">The first visit asks how to begin. <b>Trace a picture</b> takes a photo, a screenshot or a PDF page of an estate agent's plan. <b>Blank grid</b> starts empty. <b>Start from the sample house</b> copies the current Map's rooms so you can move and rename them. A drawing is a draft until you put it on the Map, so the family never sees a half-drawn house.</p>
+  </section>
+
+  <section class="view" id="v-trace">
+    <p class="mk-frame-label">Desk · 1280 × 800 · tracing: two clicks on a wall you know, then its length</p>
+    <div class="desk" data-t="base" id="desk-trace"></div>
+    <p class="mk-note">The picture sits under the grid, faded. To give it the right size, click both ends of one wall you know and type its length; the picture then scales to the grid. You can also nudge it, turn it a little, or change how faded it is. Hide it once the drawing is done; it is never shown to the family.</p>
+  </section>
+
+  <section class="view on" id="v-edit">
+    <p class="mk-frame-label">Desk · 1280 × 800 · drawing the ground floor, a ceiling light selected</p>
+    <div class="desk" data-t="base" id="desk-edit"></div>
+    <p class="mk-note"><b>Rooms:</b> drag a rectangle; drag from a room's edge to add an L or a T to it, and its outline merges. Walls are the rooms' edges, and rooms that touch share a wall. <b>Doors and windows:</b> click on a wall; drag to set the width; a door's swing flips with one click. <b>Furniture:</b> beds, sofas, tables, counters, an island, a desk, the bath, toilet and sink, stairs, shelves, and a free box, each resized and turned in 90° steps. <b>Devices:</b> the palette lists your Home Assistant lights, lamps, speakers, TVs, motion sensors, door sensors, thermometers and cameras. A device takes its room from where you drop it, and the inspector finds its entity as you type. <b>Test it</b> blinks the light, so you know which one it is. Undo and redo cover everything, and every save is kept, so you can go back to an earlier drawing.</p>
+  </section>
+
+  <section class="view" id="v-wall">
+    <p class="mk-frame-label">Kitchen wall · 1920 × 1080 shown at half size · THE HOUSE, Everyday</p>
+    <div class="wallwrap"><div class="wall" data-t="base" id="wall-base"></div></div>
+    <p class="mk-note">Your drawing, inked like the painted Map: thick walls, door swings, windows, fine furniture and room-name ribbons on the parchment. Your lights are candles (lit or asleep), and there are speakers and sensors. Someone moving in the hall leaves footprints that walk on your floor and around your furniture. The Map's spells, key, room names and Home Assistant areas carry over as they are today.</p>
+  </section>
+
+  <section class="view" id="v-wall-by">
+    <p class="mk-frame-label">Kitchen wall · 1920 × 1080 shown at half size · THE HOUSE, Backyard</p>
+    <div class="wallwrap"><div class="wall" data-t="backyard" id="wall-by"></div></div>
+    <p class="mk-note">The same drawing in Backyard: the house theme's paper and navy ink, its own candles and paw-print trail. Every theme draws your plan in its own ink, the same way it already repaints the Map.</p>
+  </section>
+</div>
+
+<script>
+// One drawing, in metres, drawn by every view below. A room is an outline; walls are the rooms' edges.
+const PLAN = {
+  f1: {
+    name: 'Ground floor',
+    rooms: [
+      { id: 'living', name: 'Living Room', pts: [[0,0],[6,0],[6,4],[4,4],[4,7],[0,7]] },
+      { id: 'kitchen', name: 'Kitchen', pts: [[6,0],[11,0],[11,4],[6,4]] },
+      { id: 'dining', name: 'Dining', pts: [[6,4],[11,4],[11,7],[6,7]] },
+      { id: 'hall', name: 'Hall', pts: [[4,4],[6,4],[6,10],[4,10]] },
+      { id: 'study', name: 'Study', pts: [[0,7],[4,7],[4,10],[0,10]] },
+      { id: 'wc', name: 'WC', pts: [[6,7],[7.5,7],[7.5,10],[6,10]] },
+      { id: 'utility', name: 'Utility', pts: [[7.5,7],[9,7],[9,10],[7.5,10]] },
+    ],
+    doors: [ { x: 5, y: 10, w: 1, axis: 'h', swing: -1, front: true }, { x: 4, y: 5.5, w: .9, axis: 'v', swing: -1 }, { x: 6, y: 5.5, w: .9, axis: 'v', swing: 1 },
+             { x: 2, y: 7, w: .9, axis: 'h', swing: 1 }, { x: 4, y: 8.6, w: .8, axis: 'v', swing: -1 }, { x: 6, y: 8.6, w: .8, axis: 'v', swing: 1 }, { x: 8.2, y: 7, w: .8, axis: 'h', swing: 1 }, { x: 8.5, y: 2, w: 1.4, axis: 'v', open: true } ],
+    windows: [ [1,0,3.4,0], [7,0,9.6,0], [0,2,0,5], [11,4.8,11,6.4], [0,8,0,9.2], [11,1,11,2.6] ],
+    furniture: [
+      { k: 'sofa', x: .3, y: 1.2, w: .95, h: 2.6 }, { k: 'table', x: 1.8, y: 1.8, w: 1.1, h: 1.1 }, { k: 'tv', x: 5.45, y: 1.2, w: .35, h: 1.6 },
+      { k: 'counter', x: 6.1, y: .1, w: 4.8, h: .65 }, { k: 'counter', x: 10.25, y: .75, w: .65, h: 2.4 }, { k: 'island', x: 7.4, y: 1.9, w: 2.2, h: .95 },
+      { k: 'dining', x: 7.3, y: 4.9, w: 2.4, h: 1.1 }, { k: 'desk', x: .2, y: 7.3, w: 1.7, h: .75 }, { k: 'shelf', x: 3.4, y: 7.4, w: .4, h: 2.3 },
+      { k: 'toilet', x: 6.25, y: 9.1, w: .55, h: .75 }, { k: 'sink', x: 6.6, y: 7.15, w: .7, h: .5 }, { k: 'washer', x: 7.6, y: 9.1, w: .7, h: .75 }, { k: 'washer', x: 8.25, y: 9.1, w: .7, h: .75 },
+      { k: 'stairs', x: 4.2, y: 4.15, w: .9, h: 2.4 },
+    ],
+    devices: [
+      { k: 'light', x: 2.6, y: 3.9, on: true, name: 'Living room lamp' }, { k: 'speaker', x: .9, y: 5.8, name: 'Living room speaker' }, { k: 'tvd', x: 5.3, y: 2.9, name: 'TV' },
+      { k: 'light', x: 8.5, y: 3.4, on: true, sel: true, name: 'Kitchen ceiling' }, { k: 'speaker', x: 10.3, y: 3.6, name: 'Kitchen speaker' },
+      { k: 'light', x: 8.5, y: 6.4, on: false, name: 'Dining pendant' }, { k: 'motion', x: 5.55, y: 7.3, name: 'Hall motion' }, { k: 'temp', x: 2.8, y: 9.4, name: 'Study thermometer' },
+      { k: 'light', x: 2, y: 8.7, on: false, name: 'Desk lamp' }, { k: 'door', x: 4.45, y: 9.55, name: 'Front door' },
+    ],
+    someone: 'hall',
+  },
+  f2: {
+    name: 'Upstairs',
+    rooms: [
+      { id: 'landing', name: 'Landing', pts: [[4,3],[7,3],[7,7],[4,7]] },
+      { id: 'primary', name: 'Primary Bedroom', pts: [[0,0],[4,0],[4,5],[0,5]] },
+      { id: 'ensuite', name: 'En-suite', pts: [[0,5],[2.5,5],[2.5,7.5],[0,7.5]] },
+      { id: 'kids1', name: "Maya's Room", pts: [[7,0],[11,0],[11,3.6],[7,3.6]] },
+      { id: 'kids2', name: "Leo's Room", pts: [[7,3.6],[11,3.6],[11,7],[7,7]] },
+      { id: 'bath', name: 'Family Bath', pts: [[4,0],[7,0],[7,3],[4,3]] },
+      { id: 'play', name: 'Playroom', pts: [[2.5,5],[4,5],[4,7.5],[2.5,7.5]] },
+    ],
+    doors: [ { x: 4, y: 4.2, w: .9, axis: 'v', swing: 1 }, { x: 7, y: 2.2, w: .9, axis: 'v', swing: -1 }, { x: 7, y: 5.3, w: .9, axis: 'v', swing: -1 }, { x: 5.5, y: 3, w: .9, axis: 'h', swing: -1 }, { x: 1.2, y: 5, w: .8, axis: 'h', swing: 1 }, { x: 4, y: 6.2, w: .8, axis: 'v', swing: 1 } ],
+    windows: [ [1,0,3,0], [8,0,10,0], [11,4.4,11,6.2], [0,1.5,0,3.5], [5,0,6.2,0] ],
+    furniture: [ { k: 'bed', x: .8, y: .4, w: 2, h: 2.2 }, { k: 'bed', x: 9.2, y: .4, w: 1.4, h: 2.1 }, { k: 'bed', x: 9.2, y: 4.5, w: 1.4, h: 2.1 }, { k: 'bath', x: 4.2, y: .2, w: 1.7, h: .8 },
+                 { k: 'toilet', x: 6.1, y: 1.9, w: .55, h: .75 }, { k: 'sink', x: .2, y: 6.6, w: .7, h: .5 }, { k: 'stairs', x: 4.2, y: 4.15, w: .9, h: 2.4 } ],
+    devices: [ { k: 'light', x: 2, y: 3.6, on: false }, { k: 'light', x: 9, y: 2.8, on: true }, { k: 'light', x: 8.2, y: 6, on: false }, { k: 'speaker', x: 7.6, y: .6 }, { k: 'motion', x: 5.5, y: 6.5 } ],
+  },
+};
+
+const NS = 'http://www.w3.org/2000/svg';
+const ICON = {
+  select: '<path d="M5 3l13 8-6 1.5L9 19z"/>',
+  room: '<rect x="4" y="5" width="16" height="14"/><path d="M4 9h3M17 19v-3"/>',
+  door: '<path d="M5 20V4h8v16"/><path d="M13 4a9 9 0 0 1 6 6" stroke-dasharray="2 2"/><path d="M10.5 12h.01"/>',
+  window: '<rect x="4" y="9" width="16" height="6"/><path d="M4 12h16M12 9v6"/>',
+  furn: '<rect x="4" y="9" width="16" height="7" rx="1.5"/><path d="M4 12h16M6 16v3M18 16v3M7 9V6h10v3"/>',
+  device: '<path d="M9 18h6M10 21h4"/><path d="M8.6 15C7 13.7 6 12 6 10a6 6 0 0 1 12 0c0 2-1 3.7-2.6 5v1H8.6z"/>',
+  label: '<path d="M4 7h16M8 7v12M16 7v12M6 19h4M14 19h4"/>',
+  measure: '<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>',
+  trace: '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 15l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.6"/>',
+  undo: '<path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12"/>',
+  redo: '<path d="M15 7l5 5-5 5"/><path d="M20 12H10a6 6 0 0 0 0 12"/>',
+  light: '<path d="M9 18h6M10 21h4"/><path d="M8.6 15C7 13.7 6 12 6 10a6 6 0 0 1 12 0c0 2-1 3.7-2.6 5v1H8.6z"/>',
+  lamp: '<path d="M8 4h8l3 7H5z"/><path d="M12 11v8M8 20h8"/>',
+  speaker: '<rect x="6" y="3" width="12" height="18" rx="2"/><circle cx="12" cy="14" r="3.4"/><circle cx="12" cy="7" r="1.2"/>',
+  tvd: '<rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M9 21h6M12 17v4"/>',
+  motion: '<path d="M2 12Q12 3 22 12Q12 21 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  doorsensor: '<rect x="6" y="3" width="8" height="18"/><path d="M17 8v8M14 12h.01"/>',
+  temp: '<path d="M10 4a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 9v6"/>',
+  camera: '<path d="M3 8h12v8H3zM15 11l6-3v8l-6-3"/>',
+  sofa: '<rect x="3" y="9" width="18" height="8" rx="2"/><path d="M5 9V6h14v3M3 13h18"/>',
+  bed: '<rect x="5" y="3" width="14" height="18" rx="1"/><path d="M5 9h14M8 6h3M13 6h3"/>',
+  table: '<rect x="5" y="7" width="14" height="10" rx="1"/><circle cx="12" cy="4" r="1.5"/><circle cx="12" cy="20" r="1.5"/>',
+  counter: '<rect x="3" y="7" width="18" height="10"/><circle cx="15" cy="12" r="2.4"/>',
+  bath: '<rect x="3" y="6" width="18" height="12" rx="4"/><circle cx="7" cy="12" r="1"/>',
+  stairs: '<rect x="6" y="3" width="12" height="18"/><path d="M6 7h12M6 11h12M6 15h12M6 19h12"/>',
+};
+function el(name, attrs, parent) { const e = document.createElementNS(NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function svgIcon(name, size = 24) { return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICON[name]}</svg>`; }
+
+/** Draw one floor of PLAN into an <svg>, at `S` px a metre, offset by `ox, oy`. */
+function drawFloor(svg, floor, { S, ox, oy, editor = false, trace = false, wall = false, select = null, steps = 'foot' }) {
+  const P = ([x, y]) => [ox + x * S, oy + y * S];
+  const g = el('g', { class: wall ? 'w' : '' }, svg);
+  if (trace) drawTrace(g, S, ox, oy);
+  for (const r of floor.rooms) {
+    const d = r.pts.map((p, i) => (i ? 'L' : 'M') + P(p).join(' ')).join(' ') + 'Z';
+    el('path', { d, class: 'room' + (r.id === select ? ' sel' : '') }, g);
+  }
+  for (const [x1, y1, x2, y2] of floor.windows) {
+    const [a, b] = P([x1, y1]); const [c, d] = P([x2, y2]);
+    el('line', { x1: a, y1: b, x2: c, y2: d, class: 'win' }, g);
+    const nx = y1 === y2 ? 0 : 3, ny = y1 === y2 ? 3 : 0;
+    el('line', { x1: a - nx, y1: b - ny, x2: c - nx, y2: d - ny, class: 'win-l' }, g);
+    el('line', { x1: a + nx, y1: b + ny, x2: c + nx, y2: d + ny, class: 'win-l' }, g);
+  }
+  for (const dr of floor.doors) {
+    const w = dr.w * S; const [cx, cy] = P([dr.x, dr.y]);
+    if (dr.axis === 'h') {
+      el('line', { x1: cx - w / 2, y1: cy, x2: cx + w / 2, y2: cy, class: 'door-gap' }, g);
+      if (!dr.open) {
+        const hx = cx - w / 2, ey = cy + dr.swing * w;
+        el('line', { x1: hx, y1: cy, x2: hx, y2: ey, class: 'door-leaf' }, g);
+        el('path', { d: `M${hx} ${ey} A${w} ${w} 0 0 ${dr.swing > 0 ? 0 : 1} ${hx + w} ${cy}`, class: 'door-swing' }, g);
+      }
+    } else {
+      el('line', { x1: cx, y1: cy - w / 2, x2: cx, y2: cy + w / 2, class: 'door-gap' }, g);
+      if (!dr.open) {
+        const hy = cy - w / 2, ex = cx + dr.swing * w;
+        el('line', { x1: cx, y1: hy, x2: ex, y2: hy, class: 'door-leaf' }, g);
+        el('path', { d: `M${ex} ${hy} A${w} ${w} 0 0 ${dr.swing > 0 ? 1 : 0} ${cx} ${hy + w}`, class: 'door-swing' }, g);
+      }
+    }
+  }
+  for (const f of floor.furniture) drawFurniture(g, f, S, ox, oy);
+  // names (and, while editing, each room's floor area)
+  for (const r of floor.rooms) {
+    const xs = r.pts.map((p) => p[0]), ys = r.pts.map((p) => p[1]);
+    let cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    if (r.id === 'living') { cx = 2.2; cy = 5.6; }
+    if (r.id === 'hall') cy = editor ? 7.9 : 7.6;
+    const [x, y] = P([cx, cy]);
+    if (wall) {
+      const wid = r.name.length * 12 + 24;
+      el('rect', { x: x - wid / 2, y: y - 18, width: wid, height: 30, rx: 4, class: 'ribbon' }, g);
+      el('text', { x, y: y + 4, class: 'room-name' }, g).textContent = r.name;
+    } else {
+      el('text', { x, y: y - 2, class: 'room-name' }, g).textContent = r.name;
+      if (editor) el('text', { x, y: y + 15, class: 'room-area' }, g).textContent = `${area(r.pts).toFixed(1)} m²`;
+    }
+  }
+  for (const d of floor.devices) drawDevice(g, d, S, ox, oy, { wall, editor });
+  if (wall && floor.someone) drawSteps(g, floor, S, ox, oy, steps);
+  return g;
+}
+function area(pts) { let a = 0; for (let i = 0; i < pts.length; i++) { const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % pts.length]; a += x1 * y2 - x2 * y1; } return Math.abs(a / 2); }
+function drawFurniture(g, f, S, ox, oy) {
+  const x = ox + f.x * S, y = oy + f.y * S, w = f.w * S, h = f.h * S;
+  const r = (xx, yy, ww, hh, rx = 2, cls = 'furn') => el('rect', { x: xx, y: yy, width: ww, height: hh, rx, class: cls }, g);
+  if (f.k === 'sofa') { r(x, y, w, h, 4); r(x, y + 4, w * .35, h - 8, 2, 'furn-line'); }
+  else if (f.k === 'table') { r(x, y, w, h, 3); }
+  else if (f.k === 'tv') { r(x, y, w, h, 1); }
+  else if (f.k === 'counter') { r(x, y, w, h, 1); if (w > h) el('circle', { cx: x + w * .55, cy: y + h / 2, r: h * .3, class: 'furn-line' }, g); }
+  else if (f.k === 'island') { r(x, y, w, h, 2); for (let i = 0; i < 3; i++) el('circle', { cx: x + w * (.25 + i * .25), cy: y + h + 9, r: 6, class: 'furn-line' }, g); }
+  else if (f.k === 'dining') { r(x, y, w, h, 3); for (let i = 0; i < 3; i++) { el('circle', { cx: x + w * (.2 + i * .3), cy: y - 9, r: 7, class: 'furn-line' }, g); el('circle', { cx: x + w * (.2 + i * .3), cy: y + h + 9, r: 7, class: 'furn-line' }, g); } }
+  else if (f.k === 'desk') { r(x, y, w, h, 1); el('circle', { cx: x + w / 2, cy: y + h + 11, r: 8, class: 'furn-line' }, g); }
+  else if (f.k === 'shelf') { r(x, y, w, h, 1); for (let i = 1; i < 5; i++) el('line', { x1: x, y1: y + h * i / 5, x2: x + w, y2: y + h * i / 5, class: 'furn-line' }, g); }
+  else if (f.k === 'toilet') { r(x + w * .15, y + h * .62, w * .7, h * .38, 2); el('ellipse', { cx: x + w / 2, cy: y + h * .34, rx: w * .4, ry: h * .34, class: 'furn' }, g); }
+  else if (f.k === 'sink') { r(x, y, w, h, 2); el('ellipse', { cx: x + w / 2, cy: y + h / 2, rx: w * .32, ry: h * .3, class: 'furn-line' }, g); }
+  else if (f.k === 'washer') { r(x, y, w, h, 2); el('circle', { cx: x + w / 2, cy: y + h / 2, r: w * .3, class: 'furn-line' }, g); }
+  else if (f.k === 'bed') { r(x, y, w, h, 3); r(x + 4, y + 4, w / 2 - 6, h * .14, 3, 'furn-line'); r(x + w / 2 + 2, y + 4, w / 2 - 6, h * .14, 3, 'furn-line'); el('line', { x1: x, y1: y + h * .3, x2: x + w, y2: y + h * .3, class: 'furn-line' }, g); }
+  else if (f.k === 'bath') { r(x, y, w, h, 12); r(x + 5, y + 5, w - 10, h - 10, 10, 'furn-line'); }
+  else if (f.k === 'stairs') { r(x, y, w, h, 0); for (let i = 1; i < 9; i++) el('line', { x1: x, y1: y + h * i / 9, x2: x + w, y2: y + h * i / 9, class: 'furn-line' }, g); el('path', { d: `M${x + w / 2} ${y + h - 6}V${y + 10}l-5 6M${x + w / 2} ${y + 10}l5 6`, class: 'furn-line' }, g); }
+}
+function drawDevice(g, d, S, ox, oy, { wall, editor }) {
+  const x = ox + d.x * S, y = oy + d.y * S;
+  if (wall && d.k === 'light') {
+    if (d.on) el('circle', { cx: x, cy: y - 6, r: 26, class: 'halo' }, g);
+    el('rect', { x: x - 5, y: y - 4, width: 10, height: 18, rx: 2, class: 'dev' }, g);
+    if (d.on) el('path', { d: `M${x} ${y - 20}c5 6 6 10 3 14a3.6 3.6 0 0 1-6 0c-3-4-2-8 3-14z`, class: 'dev-lit' }, g);
+    else el('path', { d: `M${x} ${y - 4}v-6`, class: 'dev-ink' }, g);
+    return;
+  }
+  const R = wall ? 15 : 13;
+  el('circle', { cx: x, cy: y, r: R, class: 'dev' }, g);
+  if (d.k === 'light' && d.on && !wall) el('circle', { cx: x, cy: y, r: R - 3, class: 'dev-lit', opacity: .5 }, g);
+  const name = d.k === 'door' ? 'doorsensor' : d.k;
+  const icon = el('g', { transform: `translate(${x - R * .62} ${y - R * .62}) scale(${R * 1.24 / 24})`, class: 'dev-ink' }, g);
+  icon.innerHTML = ICON[name] || ICON.light;
+  if (d.sel) { el('circle', { cx: x, cy: y, r: R + 5, class: 'dev-sel' }, g); }
+}
+function drawSteps(g, floor, S, ox, oy, kind) {
+  const trail = [[5.2, 9.45, -16], [5.55, 9.0, 16], [5.15, 8.55, -12], [5.5, 8.1, 12]];
+  const PATHS = {
+    foot: 'M4.5 0.8c1.8 0 3 1.7 3 3.9 0 1.7-.9 2.8-1.6 3.4-.5.5-.9 1-.9 1.9h-1c0-.9-.4-1.4-.9-1.9C2.4 7.5 1.5 6.4 1.5 4.7c0-2.2 1.2-3.9 3-3.9zM3.4 11.2h2.2c.5 0 .9.4.9 1s-.6 2-2 2-2-1.4-2-2 .4-1 .9-1z',
+    paw: 'M4.5 7.6c1.8 0 3.1 1.4 3.1 3.2 0 1.6-1.3 2.6-3.1 2.6s-3.1-1-3.1-2.6c0-1.8 1.3-3.2 3.1-3.2zM1.5 4.9a1.15 1.3 0 1 0 0.01 0zM3.3 2.7a1.15 1.3 0 1 0 0.01 0zM5.7 2.7a1.15 1.3 0 1 0 0.01 0zM7.5 4.9a1.15 1.3 0 1 0 0.01 0z',
+  };
+  for (const [mx, my, rot] of trail) {
+    const x = ox + mx * S, y = oy + my * S;
+    el('path', { d: PATHS[kind], class: 'step', transform: `translate(${x - 7} ${y - 11}) rotate(${rot} 7 11) scale(1.55)` }, g);
+  }
+}
+function drawGrid(svg, w, h, S, ox, oy) {
+  const g = el('g', {}, svg);
+  for (let i = 0; ox + i * S / 2 <= w; i++) el('line', { x1: ox + i * S / 2, y1: 0, x2: ox + i * S / 2, y2: h, class: i % 2 ? 'g-grid' : 'g-grid-major' }, g);
+  for (let i = -Math.ceil(oy / (S / 2)); oy + i * S / 2 <= h; i++) el('line', { x1: 0, y1: oy + i * S / 2, x2: w, y2: oy + i * S / 2, class: i % 2 ? 'g-grid' : 'g-grid-major' }, g);
+}
+/** A stand-in for a photographed estate agent's plan: a little skewed and grey, under the grid. */
+function drawTrace(g, S, ox, oy) {
+  const t = el('g', { class: 'trace-img', transform: `rotate(-.6 ${ox + 5 * S} ${oy + 5 * S}) translate(${S * .08} ${S * -.05})` }, g);
+  const R = (x, y, w, h) => el('rect', { x: ox + x * S, y: oy + y * S, width: w * S, height: h * S, class: 'trace-line' }, t);
+  R(0, 0, 6, 4); R(6, 0, 5, 4); R(6, 4, 5, 3); R(0, 4, 4, 3); R(0, 7, 4, 3); R(4, 4, 2, 6); R(6, 7, 1.5, 3); R(7.5, 7, 1.5, 3); R(9, 7, 2, 3);
+  const words = [['LOUNGE', 2.2, 2], ['5.95 x 3.98m', 2.2, 2.5], ['KITCHEN', 8.5, 2], ['DINING', 8.5, 5.4], ['STUDY', 2, 8.5], ['UTILITY', 8.25, 8.5], ['STORE', 10, 8.5]];
+  for (const [w, x, y] of words) el('text', { x: ox + x * S, y: oy + y * S, class: 'trace-word', 'text-anchor': 'middle' }, t).textContent = w;
+}
+
+// ---------------- the desk: three states ----------------
+function deskShell(id, { title, state, tool, inspector, canvas, start }) {
+  const desk = document.getElementById(id);
+  const tools = [['select', 'Select'], ['room', 'Room'], ['door', 'Door'], ['window', 'Window'], ['furn', 'Furniture'], ['device', 'Device'], ['label', 'Label'], ['measure', 'Measure'], ['trace', 'Picture']];
+  desk.innerHTML = `
+    <div class="top">
+      <div><div class="crumb">Keeper · The Map</div><h2>${title}</h2></div>
+      <div class="floors"><button aria-pressed="true">Ground floor</button><button aria-pressed="false">Upstairs</button><button aria-pressed="false">+ Add a floor</button></div>
+      <span class="sp"></span>
+      <button class="btn quiet" title="Undo">${svgIcon('undo', 16)}</button><button class="btn quiet" title="Redo">${svgIcon('redo', 16)}</button>
+      <div class="state">${state}</div>
+      <button class="btn">Put it on the Map</button>
+    </div>
+    <div class="work">
+      <nav class="rail" aria-label="Tools">${tools.map(([k, w], i) => (i === 7 ? '<hr>' : '') + `<button aria-pressed="${k === tool}">${svgIcon(k)}${w}</button>`).join('')}</nav>
+      <div class="canvas">${canvas}</div>
+      <aside class="insp">${inspector}</aside>
+    </div>
+    <div class="foot"><span><b>7</b> rooms</span><span><b>8</b> doors · <b>6</b> windows</span><span><b>14</b> furniture</span><span><b>10</b> devices placed · <b>3</b> waiting</span><span class="sp" style="flex:1"></span><span>Grid ½ m · snap on · Shift adds to a room · Space drags the view</span></div>
+    ${start || ''}`;
+  return desk;
+}
+
+// 3 · drawing
+(function edit() {
+  const insp = `
+    <p class="eyebrow">Device · light</p>
+    <h3>Kitchen ceiling</h3>
+    <label>Home Assistant device<input value="kitchen" aria-label="search"></label>
+    <div class="found">
+      <div aria-selected="true"><span>Kitchen ceiling</span><small>light.kitchen_ceiling</small></div>
+      <div><span>Kitchen under-cabinet</span><small>light.kitchen_cabinet</small></div>
+      <div><span>Kitchen speaker</span><small>media_player.kitchen</small></div>
+    </div>
+    <label>Shown on the Map as</label>
+    <div class="seg"><button aria-pressed="true">Candle</button><button aria-pressed="false">Lamp</button><button aria-pressed="false">Switch</button></div>
+    <label>Room<select><option>Kitchen (where it is)</option></select></label>
+    <p class="note">A tap on the Map turns it on and off, like every candle today. Its room comes from where it sits; drag it to move it.</p>
+    <div class="actions"><button class="btn">Test it</button><button class="btn card-quiet">Remove</button></div>
+    <p class="eyebrow" style="margin-top:18px">Still to place</p>
+    <ul class="list"><li><span>Hall ceiling</span><small>light.hall</small></li><li><span>Front porch</span><small>light.porch</small></li><li><span>Garage door</span><small>cover.garage</small></li></ul>`;
+  const pal = `<div class="pal"><span class="lbl">Device</span>${['light', 'lamp', 'speaker', 'tvd', 'motion', 'doorsensor', 'temp', 'camera'].map((k, i) => `<button aria-pressed="${i === 0}">${svgIcon(k)}${['Light', 'Lamp', 'Speaker', 'TV', 'Motion', 'Door', 'Temperature', 'Camera'][i]}</button>`).join('')}</div>`;
+  const desk = deskShell('desk-edit', {
+    title: 'Draw your house', tool: 'device', inspector: insp,
+    state: '<b>Draft</b>saved 12:04 · not on the Map yet',
+    canvas: `${pal}<svg class="plan" id="c-edit"></svg><div class="hint">Drop a device in a room; it takes the room it lands in.</div><div class="zoom"><button>−</button><span>100%</span><button>+</button></div>`,
+  });
+  const svg = desk.querySelector('#c-edit');
+  const w = 904, h = 702, S = 50, ox = 130, oy = 150;
+  drawGrid(svg, w, h, S, ox, oy);
+  drawFloor(svg, PLAN.f1, { S, ox, oy, editor: true, trace: true, select: 'kitchen' });
+  // the garage is still only in the picture: a drawing being dragged out over it
+  el('rect', { x: ox + 9 * S, y: oy + 7 * S, width: 2 * S, height: 3 * S, class: 'room-sel-outline' }, svg);
+  el('text', { x: ox + 10 * S, y: oy + 10.55 * S, class: 'dim-word' }, svg).textContent = '2.0 m × 3.0 m · drawing a room';
+  // the selected room's edges, measured
+  el('path', { d: `M${ox + 6 * S} ${oy - 18}H${ox + 11 * S}M${ox + 6 * S} ${oy - 24}v12M${ox + 11 * S} ${oy - 24}v12`, class: 'dim' }, svg);
+  el('text', { x: ox + 8.5 * S, y: oy - 26, class: 'dim-word' }, svg).textContent = '5.0 m';
+  el('path', { d: `M${ox + 11 * S + 18} ${oy}V${oy + 4 * S}M${ox + 11 * S + 12} ${oy}h12M${ox + 11 * S + 12} ${oy + 4 * S}h12`, class: 'dim' }, svg);
+  el('text', { x: ox + 11 * S + 40, y: oy + 2 * S, class: 'dim-word' }, svg).textContent = '4.0 m';
+  el('path', { d: `M${ox + 6 * S} ${oy}H${ox + 11 * S}V${oy + 4 * S}H${ox + 6 * S}Z`, class: 'room-sel-outline' }, svg);
+  for (const [x, y] of [[6, 0], [11, 0], [11, 4], [6, 4]]) el('rect', { x: ox + x * S - 5, y: oy + y * S - 5, width: 10, height: 10, class: 'handle' }, svg);
+})();
+
+// 1 · first time
+(function start() {
+  const card = `<div class="start"><div class="card">
+    <p class="eyebrow" style="margin:0;font:11px var(--display);letter-spacing:.22em;text-transform:uppercase;color:var(--gold-ink)">The Map</p>
+    <h3>Draw your house</h3>
+    <p>Your drawing becomes the Map on every phone, the desk and the kitchen wall once you put it there. Until then the family keeps seeing the Map they have.</p>
+    <div class="ways">
+      <button class="way first">${svgIcon('trace', 44)}<strong>Trace a picture of your plan</strong><small>A photo, a screenshot or a PDF page of your floor plan. You draw over it, then hide it.</small><em>Most like your house</em></button>
+      <button class="way">${svgIcon('room', 44)}<strong>Start on a blank grid</strong><small>Half-metre squares. Draw the rooms you know; measurements can come later.</small></button>
+      <button class="way">${svgIcon('stairs', 44)}<strong>Start from the sample house</strong><small>A copy of today's Map, to move, resize and rename until it is yours.</small></button>
+    </div>
+    <div class="floors-q">How many floors? <span class="seg" style="margin:0;width:220px"><button aria-pressed="false">1</button><button aria-pressed="true">2</button><button aria-pressed="false">3</button></span> You can add or remove floors at any time.</div>
+  </div></div>`;
+  const desk = deskShell('desk-start', { title: 'Draw your house', tool: 'select', state: '<b>Nothing drawn yet</b>the sample house is on the Map', inspector: '<p class="eyebrow">Nothing selected</p><h3>Your plan</h3><p class="note">Choose how to start.</p>', canvas: '<svg class="plan" id="c-start"></svg>', start: card });
+  const svg = desk.querySelector('#c-start'); drawGrid(svg, 904, 702, 52, 120, 112);
+  desk.querySelector('.foot').innerHTML = '<span>Nothing drawn yet</span>';
+})();
+
+// 2 · tracing
+(function trace() {
+  const insp = `
+    <p class="eyebrow">Picture to trace</p>
+    <h3>agent-plan-ground.jpg</h3>
+    <label>Its size: one wall you know</label>
+    <p class="note">Click both ends of a wall whose length you know, then type it. You clicked the lounge's top wall.</p>
+    <div class="row"><label>Length<input value="5.95"></label><label>Unit<select><option>metres</option><option>feet</option></select></label></div>
+    <label>Faded<input type="range" value="55"></label>
+    <div class="row"><label>Turn<input value="-0.6°"></label><label>Floor<select><option>Ground floor</option></select></label></div>
+    <div class="actions"><button class="btn">Use this size</button><button class="btn card-quiet">Hide the picture</button><button class="btn card-quiet">Replace</button></div>
+    <p class="note" style="margin-top:14px">The picture stays on this computer's drawing only; the family never sees it. Each floor can have its own.</p>`;
+  const desk = deskShell('desk-trace', { title: 'Draw your house', tool: 'measure', state: '<b>Draft</b>saved 11:52', inspector: insp, canvas: '<svg class="plan" id="c-trace"></svg><div class="hint">Click the other end of the wall, then type its length.</div><div class="zoom"><button>−</button><span>100%</span><button>+</button></div>' });
+  const svg = desk.querySelector('#c-trace'); const S = 52, ox = 120, oy = 112;
+  drawGrid(svg, 904, 702, S, ox, oy);
+  const g = el('g', {}, svg); drawTrace(g, S, ox, oy);
+  // the two clicks and the measured line
+  const a = [ox + 0.05 * S, oy - 0.05 * S], b = [ox + 6.05 * S, oy - 0.1 * S];
+  el('line', { x1: a[0], y1: a[1] - 26, x2: b[0], y2: b[1] - 26, class: 'dim' }, svg);
+  for (const p of [a, b]) { el('circle', { cx: p[0], cy: p[1], r: 7, class: 'handle' }, svg); el('line', { x1: p[0], y1: p[1], x2: p[0], y2: p[1] - 32, class: 'snap' }, svg); }
+  el('text', { x: (a[0] + b[0]) / 2, y: a[1] - 34, class: 'dim-word' }, svg).textContent = '5.95 m';
+  desk.querySelector('.foot').innerHTML = '<span>Tracing the ground floor · nothing drawn yet</span>';
+})();
+
+// 4, 5 · the kitchen wall
+function wall(id, steps) {
+  const w = document.getElementById(id);
+  w.innerHTML = `
+    <div class="wbar"><button class="home">‹ HOME</button><h1>THE HOUSE</h1><p>the Map · lights · spells</p></div>
+    <div class="wbody">
+      <div class="wside"><h2>Map of the Burrow</h2><p class="sub">drawn by the house itself</p>
+        <h3>Spells</h3><div class="spell">☆ Movie Time <small>cast</small></div><div class="spell">☆ Goodnight House <small>cast</small></div><div class="spell">☆ Morning Sunshine <small>cast</small></div>
+        <h3>The key</h3><div class="key"><span>a candle burns</span><span>a candle sleeps</span><span>music plays</span><span>something watches</span><span>someone is about</span><span>the temperature</span></div>
+      </div>
+      <div class="wsheet"><h4>The ground floor</h4><svg id="${id}-f1" viewBox="0 0 700 860"></svg></div>
+      <div class="wsheet"><h4>Upstairs</h4><svg id="${id}-f2" viewBox="0 0 700 860"></svg></div>
+    </div>`;
+  drawFloor(w.querySelector(`#${id}-f1`), PLAN.f1, { S: 60, ox: 20, oy: 60, wall: true, steps });
+  drawFloor(w.querySelector(`#${id}-f2`), PLAN.f2, { S: 60, ox: 20, oy: 60, wall: true, steps });
+}
+wall('wall-base', 'foot');
+wall('wall-by', 'paw');
+
+for (const b of document.querySelectorAll('.mk-tabs button')) b.addEventListener('click', () => {
+  for (const o of document.querySelectorAll('.mk-tabs button')) o.setAttribute('aria-pressed', String(o === b));
+  for (const v of document.querySelectorAll('.view')) v.classList.toggle('on', v.id === 'v-' + b.dataset.v);
+});
+</script>
+</body>
+</html>

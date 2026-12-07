@@ -268,8 +268,10 @@
 .wall-map-key-candle.is-na .dish,
 .wall-map-key-candle.is-na .stick { fill: none; stroke-dasharray: 4 3; }
 .wall-map-key-prints { position: absolute; inset: 0; }
-.wall-map-key-prints svg { position: absolute; }
-.wall-map-key-prints path { fill: var(--ink); }
+.wall-map-key-step { position: absolute; width: 13px; height: 22px; }
+.wall-map-key-step svg { display: block; width: 100%; height: 100%; }
+.wall-map-key-prints .step-fill { fill: var(--ink); }
+.wall-map-key-prints .step-line { fill: none; stroke: var(--ink); stroke-width: 1.1; stroke-linecap: round; }
 .wall-map-key-eye .lid { fill: var(--surface); stroke: var(--ink); stroke-width: 2.4; }
 .wall-map-key-eye .iris { fill: var(--ink); }
 .wall-map-key-gramo * { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; }

@@ -28,6 +28,13 @@ import { themedPaths } from '../client/src/icons.tsx';
 import { THEME_ICON_PATHS } from '../client/src/theme-icons.tsx';
 import { ThemeField } from '../client/src/screens/Setup.tsx';
 import { kitPicture } from '../client/src/wall/kit/kit.ts';
+import { patGlyphFor } from '../client/src/wall/pat/PatGlyph.tsx';
+import { stepParts } from '../client/src/wall/map/steps.tsx';
+import { PRINT_PATH } from '../client/src/wall/map/glyphs.tsx';
+import { ownPictures, ThemePicturesField } from '../client/src/screens/Setup.tsx';
+import { referencedMedia } from '../server/media.ts';
+import { themePictures as normalizePictures } from '../server/settings/registry.ts';
+import { themePicture, themePictures } from '../server/house-theme.ts';
 import { themeBlock, themeTokens, tokensCss, tokenThemes } from './fixtures/christmas-looks.ts';
 
 const ROOT = join(import.meta.dir, '..');
@@ -248,5 +255,103 @@ describe('the desk', () => {
     expect(html).toContain('Chosen · save to use it');
     const inUse = renderToStaticMarkup(<ThemeField setting={setting} value="galaxy" saved="galaxy" onType={() => {}} onReset={() => {}} busy={false} />);
     expect(inUse).toContain('In use');
+  });
+});
+
+describe('your own picture', () => {
+  const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0, 0x1f, 0x15, 0xc4, 0x89]);
+  const ID = new Bun.CryptoHasher('sha256').update(PNG).digest('hex');
+
+  function upload(app: App, cookie: string, theme: string, bytes: Uint8Array, name = 'ours.png'): Promise<Response> {
+    const form = new FormData();
+    form.append('file', new File([bytes as Uint8Array<ArrayBuffer>], name, { type: 'image/png' }));
+    return app.fetch(new Request(`http://burrow.local/api/admin/theme-picture/${theme}`, {
+      method: 'POST', headers: { origin: 'http://burrow.local', host: 'burrow.local', cookie }, body: form,
+    }), '127.0.0.1');
+  }
+
+  test('the setting holds one picture per theme, by its sha256, in the themes\' order', () => {
+    const def = SETTING_BY_KEY.get('BURROW_THEME_PICTURES')!;
+    expect(def.group).toBe('look');
+    expect(def.applies).toBe('live');
+    const a = 'a'.repeat(64);
+    const b = 'b'.repeat(64);
+    expect(normalizeSetting(def, `galaxy=${a}, Backyard=${b}`)).toBe(`backyard=${b},galaxy=${a}`);
+    expect(normalizePictures('', def)).toBe('');
+    expect(() => normalizeSetting(def, `mars=${a}`)).toThrow();
+    expect(() => normalizeSetting(def, 'galaxy=../../etc/passwd')).toThrow();
+    expect(() => normalizeSetting(def, `galaxy=${a},galaxy=${b}`)).toThrow();
+    expect([...themePictures(`galaxy=${a},nonsense,base=${b}`)]).toEqual([['galaxy', a], ['base', b]]);
+    expect(ownPictures(`galaxy=${a},bad=1`).get('galaxy')).toBe(a);
+  });
+
+  test('a Keeper uploads a picture for a theme, the family is sent it, the export keeps it, and it can be put back', async () => {
+    const { app, alex } = house();
+    const refused = await upload(app, alex, 'backyard', new TextEncoder().encode('#!/bin/sh\necho hi'), 'sneaky.png');
+    expect(refused.status).toBe(400);
+    expect((await upload(app, alex, 'mars', PNG)).status).toBe(404);
+
+    const saved = await upload(app, alex, 'backyard', PNG);
+    expect(saved.status).toBe(200);
+    expect(process.env.BURROW_THEME_PICTURES).toBe(`backyard=${ID}`);
+    expect(themePicture('backyard')).toBe(ID);
+    expect(referencedMedia(app.db)).toContain(ID);
+    expect(app.db.query("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'admin.theme-picture.set'").get()).toEqual({ n: 1 });
+
+    process.env.BURROW_THEME = 'backyard';
+    const session = await (await call(app, alex, '/api/session')).json() as { theme_picture: string | null };
+    expect(session.theme_picture).toBe(ID);
+    const served = await call(app, alex, `/api/media/${ID}`);
+    expect(served.status).toBe(200);
+    expect(served.headers.get('content-type')).toBe('image/png');
+    process.env.BURROW_THEME = 'galaxy';
+    expect((await (await call(app, alex, '/api/session')).json() as { theme_picture?: string }).theme_picture).toBeUndefined();
+
+    const back = await call(app, alex, '/api/admin/theme-picture/backyard', 'DELETE');
+    expect(back.status).toBe(200);
+    expect(themePicture('backyard')).toBeNull();
+    expect(referencedMedia(app.db)).not.toContain(ID);
+    expect((await call(app, alex, '/api/admin/theme-picture/backyard', 'DELETE')).status).toBe(404);
+  });
+
+  test('the desk shows each theme with its picture and a way to choose one', () => {
+    const def = SETTING_BY_KEY.get('BURROW_THEME_PICTURES')!;
+    const setting = {
+      key: def.key, group: def.group, label: def.label, help: def.help, kind: 'pictures' as const, secret: false, applies: 'live' as const, env_only: false,
+      source: 'desk' as const, value: `galaxy=${ID}`, desk: null, env: null, fallback: def.fallback ?? null, restart_pending: false,
+    };
+    const html = renderToStaticMarkup(<ThemePicturesField setting={setting} onData={() => {}} />);
+    expect(html.match(/type="file"/g)?.length).toBe(HOUSE_THEME_IDS.length);
+    expect(html).toContain(`src="/api/media/${ID}"`);
+    expect(html).toContain('Put the theme&#x27;s back');
+  });
+});
+
+describe('Pat and the Map\'s trail', () => {
+  test('Pat wears a mark in every house theme and none in Everyday', () => {
+    expect(patGlyphFor('base')).toBeNull();
+    for (const theme of DRESSED_THEMES) expect(renderToStaticMarkup(<svg>{patGlyphFor(theme)}</svg>).length, theme).toBeGreaterThan(60);
+    const tokens = tokensCss();
+    for (const theme of DRESSED_THEMES) {
+      const own = themeTokens(theme, tokens);
+      for (const name of ['--pat-orb-1', '--pat-orb-2', '--pat-orb-3', '--pat-orb-4', '--pat-glyph-ink', '--pat-glyph-fill']) expect(own.has(name), `${theme} ${name}`).toBe(true);
+    }
+  });
+
+  test('each theme walks its own step, drawn in the footprint\'s box', () => {
+    expect(stepParts('base')).toEqual([{ d: PRINT_PATH }]);
+    expect(stepParts('great-hall')).toEqual([{ d: PRINT_PATH }]);
+    const seen = new Set<string>();
+    for (const theme of ['winter-wood', 'backyard', 'galaxy', 'banana-lab']) {
+      const parts = stepParts(theme);
+      const key = parts.map((part) => part.d).join('|');
+      expect(seen.has(key), theme).toBe(false);
+      seen.add(key);
+      for (const part of parts) {
+        const numbers = [...part.d.matchAll(/-?\d*\.?\d+/g)].map((match) => Number(match[0]));
+        expect(numbers.length).toBeGreaterThan(4);
+      }
+    }
+    expect(stepParts('mars')).toEqual([{ d: PRINT_PATH }]);
   });
 });

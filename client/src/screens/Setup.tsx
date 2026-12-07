@@ -29,7 +29,7 @@ import { BackupCard, FirstPasswordsLine } from './SetupBackup.tsx';
 import { FirstStepsCard, needsFirstSteps } from './SetupStart.tsx';
 import { navIcon } from '../nav.ts';
 import { HOUSE_THEMES, houseThemeName } from '../../../shared/house-themes.ts';
-import { paintTheme } from '../theme.ts';
+import { paintOwnPicture, paintTheme, useHouseTheme } from '../theme.ts';
 import '../setup.css';
 
 // ── pure helpers (tested in test/setup-ui.test.tsx) ──────────────────────────
@@ -558,6 +558,93 @@ export function ThemeField({
       </div>
       <Help setting={setting} />
       <ResetLink setting={setting} onReset={onReset} busy={busy} />
+    </div>
+  );
+}
+
+/** The house's own picture per theme, read from the setting's `theme=<id>` pairs. */
+export function ownPictures(value: string): Map<string, string> {
+  const pictures = new Map<string, string>();
+  for (const pair of value.split(',')) {
+    const [theme, id] = pair.split('=');
+    if (theme && id && /^[0-9a-f]{64}$/.test(id)) pictures.set(theme, id);
+  }
+  return pictures;
+}
+
+/**
+ * Your own pictures: for each theme, the picture beside the greeting (the
+ * theme's own, or the house's) with a button to choose one and, when the house
+ * has its own, one to put the theme's back. Each choice is saved at once.
+ */
+export function ThemePicturesField({
+  setting,
+  onData,
+}: {
+  setting: SetupSetting;
+  onData: (data: SetupSettings) => void;
+}) {
+  const own = ownPictures(setting.value ?? '');
+  const onScreen = useHouseTheme();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  async function change(theme: string, file: File | null) {
+    setBusy(theme);
+    setNotice(null);
+    try {
+      const answer = await api.adminThemePicture(theme, file);
+      onData(answer);
+      const next = ownPictures(find(answer.settings, 'BURROW_THEME_PICTURES')?.value ?? '');
+      if (theme === onScreen) paintOwnPicture(next.get(theme) ?? null);
+      setNotice(file ? 'Saved. The family sees it on their next visit to Today.' : "Put back. The theme's own picture is shown again.");
+    } catch (error) {
+      setNotice(message(error));
+    } finally {
+      setBusy(null);
+    }
+  }
+  return (
+    <div className="ad-field ad-field-wide setup-field">
+      <FieldHead setting={setting} />
+      <ul className="setup-pics">
+        {HOUSE_THEMES.map((theme) => {
+          const id = own.get(theme.id);
+          return (
+            <li key={theme.id} className="setup-pic" data-theme-preview={theme.id}>
+              <span className="setup-pic-frame" data-own={id ? 'true' : 'false'}>
+                {id ? <img src={`/api/media/${id}`} alt={`The house's picture for ${theme.name}`} /> : <span className="setup-pic-art" aria-hidden="true" />}
+              </span>
+              <span className="setup-pic-words">
+                <strong>{theme.name}</strong>
+                <small>{id ? 'Your own picture' : theme.id === 'base' ? 'No picture' : "The theme's own picture"}</small>
+              </span>
+              <span className="setup-pic-actions">
+                <label className="ad-button setup-pic-choose" data-busy={busy === theme.id ? 'true' : 'false'}>
+                  {busy === theme.id ? 'Saving…' : id ? 'Change' : 'Use my own'}
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/gif,image/webp"
+                    disabled={busy !== null}
+                    onChange={(event) => {
+                      const input = event.currentTarget;
+                      const file = input.files?.[0] ?? null;
+                      input.value = '';
+                      if (file) void change(theme.id, file);
+                    }}
+                  />
+                </label>
+                {id ? (
+                  <button type="button" className="ad-button" disabled={busy !== null} onClick={() => void change(theme.id, null)}>
+                    Put the theme&apos;s back
+                  </button>
+                ) : null}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {notice ? <p className="ad-notice" role="status">{notice}</p> : null}
+      <Help setting={setting} extra=" A wide picture with a clear background fits best; PNG, JPEG, GIF or WebP, up to 8 MB." />
     </div>
   );
 }
@@ -1262,6 +1349,9 @@ export function GroupEditor({
           }
           if (setting.kind === 'choice') {
             return <ChoiceField key={setting.key} setting={setting} value={value} onType={(typed) => type(setting.key, typed)} onReset={reset} busy={busy} />;
+          }
+          if (setting.kind === 'pictures') {
+            return <ThemePicturesField key={setting.key} setting={setting} onData={onData} />;
           }
           if (setting.kind === 'theme') {
             return <ThemeField key={setting.key} setting={setting} value={value} saved={setting.value ?? ''} onType={(typed) => type(setting.key, typed)} onReset={reset} busy={busy} />;

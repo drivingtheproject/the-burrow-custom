@@ -21,7 +21,8 @@
 import type { CSSProperties, ReactElement } from 'react';
 import type { MapDevice } from '../../api.ts';
 import { WALL_MAP_DRAW_MS, WALL_MAP_WIPE_MS, type WallMapFloorProps, type WallMapInk } from './contract.ts';
-import { CandleGlyph, EyeGlyph, GramophoneGlyph, PendingRing, PrintGlyph, SwitchGlyph, type CandleState } from './glyphs.tsx';
+import { CandleGlyph, EyeGlyph, GramophoneGlyph, PendingRing, SwitchGlyph, type CandleState } from './glyphs.tsx';
+import { StepGlyph } from './steps.tsx';
 import { RIBBON_REACH_X, RIBBON_REACH_Y, canvasTransform, labelBox, layoutFloor, markBox, meets, ribbonTailBoxes, type Box, type FloorMark, type RoomLabel } from './marks.ts';
 import { PLAN_INK, type PlanInkShape } from './plan-ink.ts';
 import { STILL_TONES, WAVER, strokeWidth } from './plan-still.ts';
@@ -260,7 +261,7 @@ export function WallMapFloor(props: WallMapFloorProps): ReactElement {
           {trail.prints.map((p) => (
             <span key={p.step} className="wmf-print"
               style={{ left: p.x, top: p.y, transform: `rotate(${p.angle}deg)`, '--step': p.step } as Vars}>
-              <PrintGlyph />
+              <StepGlyph />
             </span>
           ))}
         </div>

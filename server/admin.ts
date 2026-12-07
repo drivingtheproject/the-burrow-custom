@@ -494,7 +494,7 @@ export async function handleAdmin(
   const sub = url.pathname.slice('/api/admin'.length) || '/';
 
   // Setup (M1/M2): house configuration the desk keeps instead of `.env`, and the restart that applies it.
-  if (sub === '/settings' || sub.startsWith('/settings/') || sub === '/restart') {
+  if (sub === '/settings' || sub.startsWith('/settings/') || sub === '/restart' || sub.startsWith('/theme-picture/')) {
     return handleSettings(db, actor, req, sub, body, ip);
   }
 

@@ -46,3 +46,20 @@ export function currentHouseTheme(): HouseThemeId {
   const theme = read();
   return isHouseTheme(theme) ? theme : 'base';
 }
+
+/**
+ * The house's own picture for the theme on screen (Setup → Theme), or null for
+ * the theme's own. It is family media, so it is drawn from /api/media/<id>;
+ * themes.css draws it beside the greeting in place of the theme's picture.
+ */
+export function paintOwnPicture(id: string | null | undefined): void {
+  if (typeof document === 'undefined' || !document.documentElement?.style) return;
+  const root = document.documentElement;
+  if (id && /^[0-9a-f]{64}$/.test(id)) {
+    root.style.setProperty('--own-picture', `url('/api/media/${id}')`);
+    root.dataset.ownPicture = '';
+  } else {
+    root.style.removeProperty('--own-picture');
+    delete root.dataset.ownPicture;
+  }
+}
