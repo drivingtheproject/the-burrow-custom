@@ -17,6 +17,7 @@
  * `/person/:id/face`. Never in an export, an audit row or a commit.
  */
 
+import { houseTheme } from '../../house-theme.ts';
 import { audit } from '../../audit.ts';
 import { demoFacePath, demoImageResponse, isPensieveDemo } from '../../demo/index.ts';
 import type { DB, Migration } from '../../db.ts';
@@ -182,7 +183,8 @@ export function panelPeople(ctx: ViewCtx): WallPersonView[] | undefined {
       id: member.id,
       name: nameFor(ctx.db, member.id, member.name, null),
       names: namesOf(member, row?.names),
-      face: face ? wallFaceSrc(member.id, face) : demo ? wallFaceSrc(member.id, '00000000') : null,
+      // A demo face's address names the house theme, so a new theme's stand-in is fetched, not the cached one.
+      face: face ? wallFaceSrc(member.id, face) : demo ? wallFaceSrc(member.id, houseTheme() === 'base' ? '00000000' : houseTheme()) : null,
     };
   });
 }

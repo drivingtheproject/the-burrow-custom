@@ -9,6 +9,14 @@
         "@codemirror/language": "6.12.4",
         "@codemirror/state": "6.7.1",
         "@codemirror/view": "6.43.9",
+        "@fontsource/alegreya": "5.3.1",
+        "@fontsource/alegreya-sc": "5.3.1",
+        "@fontsource/baloo-2": "5.3.1",
+        "@fontsource/cinzel": "5.3.1",
+        "@fontsource/eb-garamond": "5.3.1",
+        "@fontsource/fredoka": "5.3.1",
+        "@fontsource/oxanium": "5.3.1",
+        "@fontsource/titillium-web": "5.3.1",
         "@lezer/highlight": "1.2.3",
         "@open-spaced-repetition/binding": "0.5.0",
         "codemirror": "6.0.2",
@@ -144,6 +152,22 @@
     "@esbuild/win32-ia32": ["@esbuild/win32-ia32@0.28.1", "", { "os": "win32", "cpu": "ia32" }, "sha512-zvb/mB2bSCoJOpoCBgYKKpX6YM6mJBlBUVUtVj41DlZJVEB6/0CKlRYxP5wWl1C1ILiCoAU5wZZ4q1P3qeS6Eg=="],
 
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.28.1", "", { "os": "win32", "cpu": "x64" }, "sha512-bm4Mowrv+GXMlpWX++EcXw/iLyd1o3+bJkC2DkWXYVvgZCqD/bSj9ctZeAMC3cIxgjRVR2Dufaiu4YPxr5gW1A=="],
+
+    "@fontsource/alegreya": ["@fontsource/alegreya@5.3.1", "", {}, "sha512-KT3tcvvMKftMdxqDAwjb8j6Xy/ww/yvmbcfxKMIDeGzbG0vF4Ago7vzpIj6b8IgVWU9emOHlIowC23ZEgYRHdA=="],
+
+    "@fontsource/alegreya-sc": ["@fontsource/alegreya-sc@5.3.1", "", {}, "sha512-DVpJayIgxIrQc5CeZZjB3FbjzOl7TNovQK8fBacDZskgJBYVyrSr5+uGyF0nKl6FbDpJ+hopbo+iWuPHlB2e8Q=="],
+
+    "@fontsource/baloo-2": ["@fontsource/baloo-2@5.3.1", "", {}, "sha512-2rhPp7Ael9UFdXDTN5jTXfc4EiLUSzR6XsTBlE4o5n500mzcgb+BOVN9O7w7cx4I9mPg3+K3eVYbCEJJoQZRLA=="],
+
+    "@fontsource/cinzel": ["@fontsource/cinzel@5.3.1", "", {}, "sha512-ufbWVewK5gDCQ2PFu4JX2jQ6IQxXyyLfcLBTHew8DXnF20/sXwewVK/mE1awA4/c03zKSJk5L/YxwEwcBRXmzg=="],
+
+    "@fontsource/eb-garamond": ["@fontsource/eb-garamond@5.3.1", "", {}, "sha512-rKimc2/mIGE1pYiEr9AlORAUh53rpw1xFcbE98BDNnFo8b8J6mofOwxO+fdtTxmCQEX2Kj6JI5vRCMAhLZjdog=="],
+
+    "@fontsource/fredoka": ["@fontsource/fredoka@5.3.1", "", {}, "sha512-SlxQ/5ycMIup/ydXYrXJylo2b1Mw9h4efFKtbJQc2HsKtJDz0229qr5wY7McOiwIxpY5xJKBk6y+sLyOAf1E+g=="],
+
+    "@fontsource/oxanium": ["@fontsource/oxanium@5.3.1", "", {}, "sha512-7//0RvfzRHXf5CS0nQ0R3Ccov1PYr3EhUyOIYBDmxlpXkFjdpnBJH+oh82TKmu3AUaGT+QUUxvJ/jJAUXvHqqg=="],
+
+    "@fontsource/titillium-web": ["@fontsource/titillium-web@5.3.1", "", {}, "sha512-txF29UZsXLU2PJIEGDB5gvgeyk97GX/M2gE4NYkO6eY3qQhAOhAwS/pbCagr68nneGJEuL3h7ZdXX/xVmhfxvA=="],
 
     "@jridgewell/gen-mapping": ["@jridgewell/gen-mapping@0.3.13", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.5.0", "@jridgewell/trace-mapping": "^0.3.24" } }, "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA=="],
 

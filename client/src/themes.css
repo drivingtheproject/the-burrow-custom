@@ -1,0 +1,162 @@
+/* ============================================================
+   THE HOUSE THEMES — fonts and ornament (shared/house-themes.ts).
+
+   design/tokens.css holds each theme's colours, type and box shapes; this
+   file holds what a token cannot: the self-hosted fonts, and each theme's
+   pattern, picture and kitchen-wall ground. Every colour here is a token.
+   Everyday has no rules here: it keeps its woven ground and no picture.
+
+   The fonts ship with the app (@fontsource, SIL Open Font Licence), Latin
+   only; a browser fetches a face only when a theme on screen uses it.
+   ============================================================ */
+
+@import '@fontsource/cinzel/latin-400.css';
+@import '@fontsource/cinzel/latin-600.css';
+@import '@fontsource/cinzel/latin-700.css';
+@import '@fontsource/eb-garamond/latin-400.css';
+@import '@fontsource/eb-garamond/latin-400-italic.css';
+@import '@fontsource/eb-garamond/latin-600.css';
+@import '@fontsource/eb-garamond/latin-700.css';
+@import '@fontsource/alegreya-sc/latin-400.css';
+@import '@fontsource/alegreya-sc/latin-700.css';
+@import '@fontsource/alegreya/latin-400.css';
+@import '@fontsource/alegreya/latin-400-italic.css';
+@import '@fontsource/alegreya/latin-600.css';
+@import '@fontsource/alegreya/latin-700.css';
+@import '@fontsource/fredoka/latin-400.css';
+@import '@fontsource/fredoka/latin-500.css';
+@import '@fontsource/fredoka/latin-600.css';
+@import '@fontsource/fredoka/latin-700.css';
+@import '@fontsource/oxanium/latin-400.css';
+@import '@fontsource/oxanium/latin-600.css';
+@import '@fontsource/oxanium/latin-700.css';
+@import '@fontsource/titillium-web/latin-400.css';
+@import '@fontsource/titillium-web/latin-400-italic.css';
+@import '@fontsource/titillium-web/latin-600.css';
+@import '@fontsource/titillium-web/latin-700.css';
+@import '@fontsource/baloo-2/latin-400.css';
+@import '@fontsource/baloo-2/latin-600.css';
+@import '@fontsource/baloo-2/latin-700.css';
+@import '@fontsource/baloo-2/latin-800.css';
+
+/* ---------------- each theme's pictures (client/public/themes/<id>/) ---------------- */
+:root[data-theme="great-hall"] {
+  --theme-band: url('/themes/great-hall/band.svg');
+  --theme-tile: url('/themes/great-hall/tile.svg');
+  --theme-emblem: url('/themes/great-hall/emblem.svg');
+}
+:root[data-theme="winter-wood"] {
+  --theme-band: url('/themes/winter-wood/band.svg');
+  --theme-tile: url('/themes/winter-wood/tile.svg');
+  --theme-emblem: url('/themes/winter-wood/emblem.svg');
+  /* Alegreya sets old-style figures by default; the house reads lining ones (0 of 8, not o of 8). */
+  font-feature-settings: "lnum" 1;
+}
+:root[data-theme="backyard"] {
+  --theme-band: url('/themes/backyard/band.svg');
+  --theme-tile: url('/themes/backyard/tile.svg');
+  --theme-emblem: url('/themes/backyard/emblem.svg');
+  --theme-wall: url('/themes/backyard/wall.svg');
+}
+:root[data-theme="galaxy"] {
+  --theme-band: url('/themes/galaxy/band.svg');
+  --theme-tile: url('/themes/galaxy/tile.svg');
+  --theme-emblem: url('/themes/galaxy/emblem.svg');
+}
+:root[data-theme="banana-lab"] {
+  --theme-band: url('/themes/banana-lab/band.svg');
+  --theme-tile: url('/themes/banana-lab/tile.svg');
+  --theme-emblem: url('/themes/banana-lab/emblem.svg');
+}
+
+/* ---------------- the ground: the theme's pattern instead of the weave ---------------- */
+:root:is([data-theme="great-hall"], [data-theme="winter-wood"], [data-theme="backyard"], [data-theme="galaxy"], [data-theme="banana-lab"]) .weave {
+  background-image: none;
+  background-color: var(--pattern-ink);
+  -webkit-mask: var(--theme-tile) 0 0 / 170px 170px repeat;
+  mask: var(--theme-tile) 0 0 / 170px 170px repeat;
+}
+
+/* ---------------- the emblem beside the house name ---------------- */
+:root:is([data-theme="great-hall"], [data-theme="winter-wood"], [data-theme="backyard"], [data-theme="galaxy"], [data-theme="banana-lab"]) :is(.side .wordmark, .home-wordmark)::before {
+  content: '';
+  display: inline-block;
+  width: 1.7em;
+  height: 1.7em;
+  margin: -0.4em 0.6em -0.4em 0;
+  vertical-align: middle;
+  background-color: var(--on-accent);
+  -webkit-mask: var(--theme-emblem) center / contain no-repeat;
+  mask: var(--theme-emblem) center / contain no-repeat;
+}
+
+/* ---------------- the picture beside the greeting (desk) and under it (phone) ---------------- */
+:root:is([data-theme="great-hall"], [data-theme="winter-wood"], [data-theme="backyard"], [data-theme="galaxy"], [data-theme="banana-lab"]) .home-greet {
+  position: relative;
+}
+:root:is([data-theme="great-hall"], [data-theme="winter-wood"], [data-theme="backyard"], [data-theme="galaxy"], [data-theme="banana-lab"]) .home-greet::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: -6px;
+  width: min(46%, 400px);
+  height: 100px;
+  pointer-events: none;
+  opacity: var(--art-opacity);
+  background-image: linear-gradient(180deg, var(--art-1), var(--art-2));
+  -webkit-mask: var(--theme-band) right bottom / contain no-repeat;
+  mask: var(--theme-band) right bottom / contain no-repeat;
+}
+/* Backyard's picture is drawn in full colour, so it is shown as it is, not tinted. */
+:root[data-theme="backyard"] .home-greet::after {
+  background: var(--theme-band) right bottom / contain no-repeat;
+  -webkit-mask: none;
+  mask: none;
+}
+@media (max-width: 1099px) {
+  :root:is([data-theme="great-hall"], [data-theme="winter-wood"], [data-theme="backyard"], [data-theme="galaxy"], [data-theme="banana-lab"]) .home-greet::after {
+    position: static;
+    display: block;
+    width: 100%;
+    height: 64px;
+    margin-top: 12px;
+    -webkit-mask-position: center bottom;
+    mask-position: center bottom;
+    background-position: center bottom;
+  }
+}
+
+/* ---------------- the kitchen wall's ground ---------------- */
+:root:is([data-theme="great-hall"], [data-theme="winter-wood"], [data-theme="backyard"], [data-theme="galaxy"], [data-theme="banana-lab"]) .wall-home::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-color: var(--pattern-ink);
+  -webkit-mask: var(--theme-tile) 0 0 / 190px 190px repeat;
+  mask: var(--theme-tile) 0 0 / 190px 190px repeat;
+}
+/* Backyard's wall is a garden: a pale sky with clouds and grass along the foot. */
+:root[data-theme="backyard"] .app.panel.wall {
+  background-image: var(--theme-wall);
+  background-size: 100% 100%;
+  background-position: 0 0;
+}
+
+/* ---------------- the Map's paper ----------------
+   The Map is drawn on painted parchment. Great Hall keeps it as it is; every
+   other house theme keeps its grain but takes its own paper colour (the
+   parchment's light and shade laid over the theme's card colour), and the
+   etched plan takes the same hue, a shade darker than the paper. */
+:root:is([data-theme="winter-wood"], [data-theme="backyard"], [data-theme="galaxy"], [data-theme="banana-lab"]) :is(.map-screen, .wall-map-panel, .wall-map-tab) {
+  background-blend-mode: luminosity;
+}
+:root:is([data-theme="winter-wood"], [data-theme="backyard"], [data-theme="galaxy"], [data-theme="banana-lab"]) :is(.wmf-etch, .wmf-still) {
+  mix-blend-mode: luminosity;
+}
+
+/* ---------------- Backyard is the one light-ground theme ----------------
+   Its ground ink (--on-*) is dark, so the few places that set a ground ink on
+   a dark fill or a gold word on the ground take a card or fill ink instead. */
+:root[data-theme="backyard"] .wordmark .drop { color: var(--on-accent); }
+:root[data-theme="backyard"] :is(.dinner-tonight, .dinner-done, .wsc-go) { color: var(--surface); }

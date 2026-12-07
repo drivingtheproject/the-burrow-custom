@@ -2389,7 +2389,7 @@ export type AdminOverview = Progress & {
 
 /** The Keeper's Desk · Setup: one setting as `GET /api/admin/settings` answers it (server/admin-settings.ts). */
 export type SetupSettingKind =
-  | 'text' | 'url' | 'secret' | 'choice' | 'whole' | 'entity' | 'timezone' | 'nets' | 'speakers' | 'username' | 'features';
+  | 'text' | 'url' | 'secret' | 'choice' | 'whole' | 'entity' | 'timezone' | 'nets' | 'speakers' | 'username' | 'features' | 'theme';
 export type SetupSettingSource = 'desk' | 'env' | 'default';
 export type SetupSetting = {
   key: string;

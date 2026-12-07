@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
+import { houseTheme } from './house-theme.ts';
 import { ankiMark } from './modules/scriptorium/anki-state.ts';
 import { studySwitched } from './modules/scriptorium/study/state.ts';
 import { join } from 'node:path';
@@ -88,8 +89,9 @@ const THEME_WORD = /^[a-z][a-z0-9-]{0,39}$/;
 /**
  * The house season for one viewer, asked of the registered modules in order
  * (the contract's `season` hook); the first answer wins and no answer is
- * Everyday. A malformed answer is a module bug: it is logged with the module's
- * name and the house falls back to Everyday rather than serve a broken page.
+ * Everyday, worn in the house theme the Keeper chose (`BURROW_THEME`). A
+ * malformed answer is a module bug: it is logged with the module's name and the
+ * house falls back to Everyday rather than serve a broken page.
  */
 export function houseSeason(
   db: DB,
@@ -102,11 +104,16 @@ export function houseSeason(
     const theme = answer.look ?? answer.name;
     if (typeof answer.name !== 'string' || !THEME_WORD.test(answer.name) || typeof theme !== 'string' || !THEME_WORD.test(theme)) {
       console.error(`[burrow] module ${m.id} answered a season that is not a theme word`, answer);
-      return EVERYDAY;
+      return everyday();
     }
     return { name: answer.name, theme };
   }
-  return EVERYDAY;
+  return everyday();
+}
+
+/** Everyday in the house theme. */
+function everyday(): HouseSeason {
+  return { name: EVERYDAY.name, theme: houseTheme() };
 }
 
 /**

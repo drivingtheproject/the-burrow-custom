@@ -60,7 +60,7 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
     radial-gradient(circle at 40% 85%, var(--wall-speck-3) 0 2px, transparent 3px),
     repeating-linear-gradient(45deg, color-mix(in srgb, var(--line) 4.5%, transparent) 0 2px, transparent 2px 26px),
     repeating-linear-gradient(-45deg, color-mix(in srgb, var(--line) 4.5%, transparent) 0 2px, transparent 2px 26px),
-    radial-gradient(ellipse at 50% 0%, oklch(from var(--bg) calc(l + .05) c h) 0%, var(--bg) 45%, var(--bg-2) 100%);
+    radial-gradient(ellipse at 50% 0%, oklch(from var(--bg) calc(l + .05) c h) 0%, var(--bg) 45%, var(--ground-foot) 100%);
   background-size: 190px 170px, 260px 230px, 150px 210px, auto, auto, auto;
   background-position: 0 0, 40px 60px, 90px 20px, 0 0, 0 0, 0 0;
 }
@@ -89,7 +89,8 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
 }
 .wall-word {
   font-size: 46px; line-height: 1.1; letter-spacing: .34em; font-weight: 600;
-  background: linear-gradient(180deg, var(--wall-foil), var(--line) 55%, var(--gold));
+  font-family: var(--wall-display);
+  background: linear-gradient(180deg, var(--title-1), var(--title-2) 55%, var(--title-3));
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 .wall-word small {
@@ -112,15 +113,15 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
 /* ---------- cards ---------- */
 .wall-card {
   position: absolute; margin: 0; overflow: hidden; text-align: left;
-  background: var(--surface); color: var(--ink); border-radius: 8px; padding: 26px 32px;
-  box-shadow: 0 0 0 2px var(--line), 0 0 0 8px var(--wall-shade-1), 0 18px 40px var(--wall-shade-2);
+  background: var(--surface); color: var(--ink); border-radius: var(--wall-card-radius); padding: 26px 32px;
+  box-shadow: var(--wall-card-shadow);
 }
 .wall-card::before {
-  content: ""; position: absolute; inset: 9px; border: 1.5px solid var(--line-soft); border-radius: 4px; pointer-events: none;
+  content: ""; position: absolute; inset: 9px; border: 1.5px var(--card-frame-style) var(--card-frame); border-radius: max(4px, calc(var(--wall-card-radius) - 9px)); pointer-events: none;
 }
 .wall-label {
   display: flex; justify-content: space-between; align-items: baseline; gap: 16px; white-space: nowrap;
-  font: 600 21px/1.25 var(--wall-serif); letter-spacing: .28em; text-transform: uppercase; color: var(--gold-ink);
+  font: 600 21px/1.25 var(--wall-display); letter-spacing: .28em; text-transform: uppercase; color: var(--gold-ink);
 }
 .wall-label em {
   min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -229,7 +230,7 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
 .wall-music-sheet-card { width: 1640px; height: 980px; padding: 26px 44px 30px; display: flex; flex-direction: column; }
 .wall-music-sheet-head {
   flex: none; display: flex; align-items: center; height: 76px;
-  font: 700 30px var(--wall-serif); letter-spacing: .3em; text-transform: uppercase; color: var(--gold-ink);
+  font: 700 30px var(--wall-display); letter-spacing: .3em; text-transform: uppercase; color: var(--gold-ink);
 }
 .wall-music-sheet-title { flex: 1; }
 .wall-music-button {
@@ -243,7 +244,7 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
 .wall-music-col { min-width: 0; display: flex; flex-direction: column; }
 .wall-music-col-head {
   flex: none; display: flex; gap: 18px; align-items: baseline; margin: 10px 0 8px;
-  font: 600 22px var(--wall-serif); letter-spacing: .24em; text-transform: uppercase; color: var(--gold-ink);
+  font: 600 22px var(--wall-display); letter-spacing: .24em; text-transform: uppercase; color: var(--gold-ink);
 }
 .wall-music-col-head em { font-style: normal; font-weight: 400; letter-spacing: .04em; text-transform: none; color: var(--ink-2); font-size: 22px; }
 .wall-music-rooms, .wall-music-lists { list-style: none; margin: 0; padding: 0; }
@@ -406,13 +407,13 @@ html.wall-doc #root { height: 100%; overflow: hidden; }
 .wall-door {
   position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 24px;
   width: 100%; margin: 0; padding: 0 20px; cursor: pointer;
-  border-radius: 14px; border: 2px solid var(--line); color: var(--on-bg); font-family: var(--wall-serif);
+  border-radius: var(--wall-door-radius); border: 2px solid var(--card-edge); color: var(--on-bg); font-family: var(--wall-serif);
   background: linear-gradient(180deg, var(--wall-speck-1), var(--wall-shade-4)), var(--bg-2);
   box-shadow: inset 0 0 0 7px var(--wall-shade-3), inset 0 0 0 8.5px color-mix(in srgb, var(--line) 40%, transparent), 0 12px 26px var(--wall-shade-2);
 }
 .wall-door svg { flex: none; width: 68px; height: 68px; fill: none; stroke: var(--on-accent); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 .wall-door-words { display: block; min-width: 0; text-align: left; }
-.wall-door-words b { display: block; font-size: 36px; font-weight: 600; letter-spacing: .13em; white-space: nowrap; }
+.wall-door-words b { display: block; font-family: var(--wall-display); font-size: 36px; font-weight: 600; letter-spacing: .13em; white-space: nowrap; }
 .wall-door-words > span { display: block; font-size: 22px; letter-spacing: .02em; color: var(--on-bg-2); white-space: nowrap; }
 
 /* ---------- motion, only for those who have not asked for less ---------- */

@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { houseTheme } from '../house-theme.ts';
 import { join } from 'node:path';
 import type { DB } from '../db.ts';
 import {
@@ -443,6 +444,20 @@ export function demoPhotoPath(rawId: string): string | null {
   };
   const file = map[rawId];
   if (!file) return null;
+  return themedDemoFile(file);
+}
+
+/**
+ * A demo picture as the house theme draws it: each house theme has its own copy
+ * of the demo faces and photos (client/public/demo/<theme>/), the same stand-ins
+ * in its colours. Everyday, or a theme without that copy, uses the plain one.
+ */
+function themedDemoFile(file: string): string | null {
+  const theme = houseTheme();
+  if (theme !== 'base') {
+    const themed = join(DEMO_DIR, theme, file);
+    if (existsSync(themed)) return themed;
+  }
   const full = join(DEMO_DIR, file);
   return existsSync(full) ? full : null;
 }
@@ -472,8 +487,7 @@ export function demoFacePath(rawUser: string): string | null {
   if (lower.includes('leo') || lower === DEMO_PERSON_IDS.leo) slug = 'leo';
   else if (lower.includes('nora') || lower === DEMO_PERSON_IDS.nora) slug = 'nora';
   else if (lower.includes('eli') || lower === DEMO_PERSON_IDS.eli) slug = 'eli';
-  const full = join(DEMO_DIR, `face-${slug}.jpg`);
-  return existsSync(full) ? full : null;
+  return themedDemoFile(`face-${slug}.jpg`);
 }
 
 export function demoImageResponse(path: string): Response {
@@ -483,7 +497,8 @@ export function demoImageResponse(path: string): Response {
     headers: {
       'content-type': 'image/jpeg',
       'content-length': String(bytes.byteLength),
-      'cache-control': 'private, max-age=3600',
+      // A minute, not an hour: the stand-ins follow the house theme, which the Keeper can change at any time.
+      'cache-control': 'private, max-age=60',
       'x-content-type-options': 'nosniff',
     },
   });

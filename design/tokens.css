@@ -22,8 +22,10 @@
    colour permanently. Theme swaps are instantaneous by design; only
    opacity and transform are transitioned.
 
-   A theme changes colour and ornament ONLY — never layout. Verified by a
-   geometry probe: 373 elements, 0 positional deltas between themes.
+   A theme changes colour, type, box shape and ornament — never layout. Verified
+   by a geometry probe: 373 elements, 0 positional deltas between themes. The
+   house themes (shared/house-themes.ts, chosen at the Keeper's Desk) change
+   corner rounding, edges and shadows too: none of them moves a box.
    ============================================================ */
 
 :root {
@@ -138,11 +140,34 @@
      parchment paints its own background); --map-ink also letters the room names. */
   --map-ink:      #3a2213;                 /* walls, doors, stairs, the ribbons and the names */
   --map-ink-fine: #6a4528;                 /* furniture and fine detail; decoration, never text */
+
+  /* What a house theme may change (shared/house-themes.ts). Every look that sets
+     none of these keeps Everyday's: the values below are Everyday's own. */
+  --card-edge:         var(--line);        /* a card's outline */
+  --card-frame:        var(--line-soft);   /* the keyline drawn just inside a card */
+  --card-frame-style:  solid;
+  --wall-card-radius:  8px;
+  --wall-door-radius:  14px;
+  --wall-card-shadow:  0 0 0 2px var(--line), 0 0 0 8px var(--wall-shade-1), 0 18px 40px var(--wall-shade-2);
+  --wall-display:      var(--wall-serif);  /* the wall's titles and labels */
+  --title-1:           var(--wall-foil);   /* THE BURROW on the wall: three stops, top to foot */
+  --title-2:           var(--line);
+  --title-3:           var(--gold);
+  --ground-foot:       var(--bg-2);        /* the wall ground's foot */
+  --pattern-ink:       transparent;        /* a theme's ground pattern; Everyday keeps its weave */
+  --art-1:             var(--line);
+  --art-2:             var(--gold);
+  --art-opacity:       .5;
+  --ico-roof: transparent; --ico-cream: transparent; --ico-sky: transparent; --ico-orange: transparent;
+  /* Pat's door paints its own teal in every look, so its words keep their own light ink. */
+  --pat-ink:   #f8f0de;
+  --pat-ink-2: #dcc99a;
 }
 
 /* ---------------- BASE ---------------- */
 :root[data-theme="base"],
-:root:not([data-theme]) {
+:root:not([data-theme]),
+[data-theme-preview="base"] {
   /* ground */
   --bg:         #0d3b39;   /* deep teal — the page */
   --bg-2:       #0a302e;
@@ -201,6 +226,14 @@
   --candle-halo: rgba(232,185,63,.28);
   --wash:        rgba(232,185,63,.16);
   --parch-stain: rgba(122,111,86,.08);
+
+  /* type and box shapes, repeated from :root so a picker tile previews Everyday inside another theme */
+  --display: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --body:    'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --radius: 4px;
+  --radius-sm: 3px;
+  --card-edge: #c9a227;
+  --card-frame: #d9c48f;
 }
 
 /* ---------------- HALLOWEEN ---------------- */
@@ -484,6 +517,599 @@
 }
 
 /* ============================================================
+   THE HOUSE THEMES — chosen at the Keeper's Desk (Setup → Theme).
+   Each block carries every token Everyday carries, plus its type, its box
+   shapes, its wall title and light, its kit and its ornament's inks. The
+   `[data-theme-preview]` selector lets the desk's picker show a theme inside
+   another one. Fonts are self-hosted (client/src/themes.css); nothing is
+   fetched from outside the house.
+   ============================================================ */
+
+/* ---------------- GREAT HALL (house theme) ----------------
+   Scarlet and gold by candlelight: a castle's hall, parchment cards in a gold frame. */
+:root[data-theme="great-hall"],
+[data-theme-preview="great-hall"] {
+  /* ground */
+  --bg:         #4a0e15;
+  --bg-2:       #36090f;
+
+  /* card surfaces */
+  --surface:    #f7ecd3;
+  --surface-2:  #efdfbc;
+  --surface-3:  #e4cfa3;
+
+  /* rules and keylines */
+  --line:       #d4a537;
+  --line-soft:  #dcc28a;
+
+  /* ink ON A CARD */
+  --ink:        #24170f;
+  --ink-2:      #5a442c;
+  --ink-3:      #7e6648;   /* decoration only, never text */
+
+  /* ink ON THE GROUND */
+  --on-bg:      #f9eed6;
+  --on-bg-2:    #e8cd95;
+  --on-bg-3:    #c9a874;
+  --on-accent:  #f2c14e;
+  --on-ok:      #a9d9a1;
+
+  /* accents */
+  --accent:     #9a1d26;
+  --accent-ink: #8a1a22;
+  --accent-2:   #2d4a36;
+  --gold:       #c9952c;
+  --gold-ink:   #6e5212;
+  --disabled-bg: #e4cfa3;
+  --disabled-ink: #5a442c;
+  --disabled-line: #6e5212;
+
+  /* The Calendar */
+  --cal-family:    #2d4a36;
+  --cal-work:      #8a1a22;
+  --cal-today:     #8a1a22;
+  --on-cal-family: #a9d9a1;
+  --on-cal-work:   #f2c14e;
+  --on-cal-today:  #f2c14e;
+
+  --glow:       rgba(212,165,55,.24);
+  --glow-2:     rgba(154,29,38,.20);
+  --backdrop:   rgba(74,14,21,.78);
+  --shadow:     5px 5px 0 rgba(30,4,8,.5);
+  --shadow-sm:  2px 2px 0 rgba(30,4,8,.5);
+
+  /* Marauder's Map */
+  --candle:      #f2c14e;
+  --candle-halo: rgba(242,193,78,0.3);
+  --wash:        rgba(242,193,78,0.18);
+  --parch-stain: rgba(122,111,86,.08);
+
+  /* type */
+  --display:      'Cinzel', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --body:         'EB Garamond', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --wall-serif:   'EB Garamond', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --wall-display: 'Cinzel', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+
+  /* box shapes */
+  --radius:            5px;
+  --radius-sm:         3px;
+  --card-edge:         var(--line);
+  --card-frame:        var(--line-soft);
+  --card-frame-style:  solid;
+  --wall-card-radius:  10px;
+  --wall-door-radius:  14px;
+  --wall-card-shadow:  0 0 0 2px var(--line), 0 0 0 8px var(--wall-shade-1), 0 18px 40px var(--wall-shade-2);
+
+  /* the kitchen wall's light and title */
+  --wall-foil:    #ffe7a0;
+  --title-1:      #ffe7a0;
+  --title-2:      #d4a537;
+  --title-3:      #c9952c;
+  --wall-shade-1: rgba(0,0,0,.18);
+  --wall-shade-2: rgba(0,0,0,.45);
+  --wall-shade-3: rgba(0,0,0,.25);
+  --wall-shade-4: rgba(0,0,0,.22);
+  --ground-foot:  var(--bg-2);
+
+  /* the kit: Burrow Koin's pill and a face ring's keyline */
+  --kit-koin-1:    #fff6d6;
+  --kit-koin-2:    #f3e2b0;
+  --kit-koin-edge: rgba(115,86,20,.18);
+  --kit-ring-dark: #5a4310;
+
+  /* ornament (client/src/themes.css draws it) */
+  --pattern-ink: color-mix(in srgb, var(--line) 15%, transparent);
+  --art-1:       var(--line);
+  --art-2:       var(--gold);
+  --art-opacity: .5;
+  --ico-roof:    transparent;
+  --ico-cream:   transparent;
+  --ico-sky:     transparent;
+  --ico-orange:  transparent;
+
+  /* Pat's door: her own colours, in this theme's hue (her words keep --pat-ink) */
+  --pat-door-1:    #2d4a36;
+  --pat-door-2:    #16281d;
+  --pat-door-line: #e0b043;
+}
+
+/* ---------------- WINTER WOOD (house theme) ----------------
+   A snowy wood at night: snow-white cards, frosted edges, lamplight gold and holly red. */
+:root[data-theme="winter-wood"],
+[data-theme-preview="winter-wood"] {
+  /* ground */
+  --bg:         #13263a;
+  --bg-2:       #0d1b2a;
+
+  /* card surfaces */
+  --surface:    #f6f8f5;
+  --surface-2:  #e9eeea;
+  --surface-3:  #dae3e0;
+
+  /* rules and keylines */
+  --line:       #e2b650;
+  --line-soft:  #c3d0d6;
+
+  /* ink ON A CARD */
+  --ink:        #15212c;
+  --ink-2:      #44525d;
+  --ink-3:      #6b7a86;   /* decoration only, never text */
+
+  /* ink ON THE GROUND */
+  --on-bg:      #f3f6f8;
+  --on-bg-2:    #c6d5e2;
+  --on-bg-3:    #9fb3c4;
+  --on-accent:  #f0c866;
+  --on-ok:      #a6dcbb;
+
+  /* accents */
+  --accent:     #9e2a35;
+  --accent-ink: #8b2430;
+  --accent-2:   #285a45;
+  --gold:       #c9a23e;
+  --gold-ink:   #6b5310;
+  --disabled-bg: #dae3e0;
+  --disabled-ink: #44525d;
+  --disabled-line: #6b5310;
+
+  /* The Calendar */
+  --cal-family:    #285a45;
+  --cal-work:      #8b2430;
+  --cal-today:     #8b2430;
+  --on-cal-family: #a6dcbb;
+  --on-cal-work:   #f0c866;
+  --on-cal-today:  #f0c866;
+
+  --glow:       rgba(226,182,80,.20);
+  --glow-2:     rgba(198,213,226,.14);
+  --backdrop:   rgba(19,38,58,.78);
+  --shadow:     0 8px 22px rgba(4,12,22,.45);
+  --shadow-sm:  0 3px 8px rgba(4,12,22,.4);
+
+  /* Marauder's Map */
+  --candle:      #f0c866;
+  --candle-halo: rgba(240,200,102,0.3);
+  --wash:        rgba(240,200,102,0.18);
+  --parch-stain: rgba(122,111,86,.08);
+
+  /* type */
+  --display:      'Alegreya SC', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --body:         'Alegreya', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --wall-serif:   'Alegreya', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --wall-display: 'Alegreya SC', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+
+  /* box shapes */
+  --radius:            12px;
+  --radius-sm:         8px;
+  --card-edge:         #b8c9d6;
+  --card-frame:        #d3dee4;
+  --card-frame-style:  solid;
+  --wall-card-radius:  20px;
+  --wall-door-radius:  22px;
+  --wall-card-shadow:  0 0 0 2px #b8c9d6, 0 0 0 8px rgba(255,255,255,.06), 0 18px 40px rgba(4,12,22,.5);
+
+  /* the kitchen wall's light and title */
+  --wall-foil:    #ffffff;
+  --title-1:      #ffffff;
+  --title-2:      #e2b650;
+  --title-3:      #c9a23e;
+  --wall-shade-1: rgba(0,0,0,.16);
+  --wall-shade-2: rgba(0,0,0,.42);
+  --wall-shade-3: rgba(0,0,0,.22);
+  --wall-shade-4: rgba(0,0,0,.2);
+  --ground-foot:  var(--bg-2);
+
+  /* the kit: Burrow Koin's pill and a face ring's keyline */
+  --kit-koin-1:    #ffffff;
+  --kit-koin-2:    #e3ebf0;
+  --kit-koin-edge: rgba(60,90,120,.2);
+  --kit-ring-dark: #2c4a63;
+
+  /* ornament (client/src/themes.css draws it) */
+  --pattern-ink: color-mix(in srgb, var(--on-bg) 13%, transparent);
+  --art-1:       #ffffff;
+  --art-2:       var(--line);
+  --art-opacity: .55;
+  --ico-roof:    transparent;
+  --ico-cream:   transparent;
+  --ico-sky:     transparent;
+  --ico-orange:  transparent;
+
+  /* Pat's door: her own colours, in this theme's hue (her words keep --pat-ink) */
+  --pat-door-1:    #285a45;
+  --pat-door-2:    #183b2c;
+  --pat-door-line: #e2b650;
+
+  /* the Map's lettering and fine lines, in this theme's ink */
+  --map-ink:      #1e3044;
+  --map-ink-fine: #4a6276;
+
+  /* The Daily Burrow's paper and ink, in this theme's light */
+  --news-paper:   #f6f8f5;
+  --news-paper-2: #e9eee9;
+  --news-ink:     #15212c;
+  --news-ink-2:   #44525d;
+  --news-rule:    #1e3044;
+}
+
+/* ---------------- BACKYARD (house theme) ----------------
+   A sunny garden: a light pastel sky, sky-white cards with round corners, navy outlines and sticker shadows. */
+:root[data-theme="backyard"],
+[data-theme-preview="backyard"] {
+  /* ground */
+  --bg:         #a6d8f5;
+  --bg-2:       #8fcbef;
+
+  /* card surfaces */
+  --surface:    #f7fbff;
+  --surface-2:  #eaf4fd;
+  --surface-3:  #dcebf8;
+
+  /* rules and keylines */
+  --line:       #2a3557;
+  --line-soft:  #c9ddef;
+
+  /* ink ON A CARD */
+  --ink:        #1f2d4a;
+  --ink-2:      #44516b;
+  --ink-3:      #7a8296;   /* decoration only, never text */
+
+  /* ink ON THE GROUND */
+  --on-bg:      #16294b;
+  --on-bg-2:    #2c4270;
+  --on-bg-3:    #33497a;
+  --on-accent:  #7f330c;
+  --on-ok:      #1f5a26;
+
+  /* accents */
+  --accent:     #b5501a;
+  --accent-ink: #a0450f;
+  --accent-2:   #2f6e2b;
+  --gold:       #d08a2c;
+  --gold-ink:   #7a5410;
+  --disabled-bg: #dcebf8;
+  --disabled-ink: #44516b;
+  --disabled-line: #7a5410;
+
+  /* The Calendar */
+  --cal-family:    #2f6e2b;
+  --cal-work:      #a0450f;
+  --cal-today:     #a0450f;
+  --on-cal-family: #1f5a26;
+  --on-cal-work:   #7f330c;
+  --on-cal-today:  #7f330c;
+
+  --glow:       rgba(255,255,255,.45);
+  --glow-2:     rgba(240,163,94,.18);
+  --backdrop:   rgba(166,216,245,.84);
+  --shadow:     0 5px 0 #2a3557;
+  --shadow-sm:  0 3px 0 #2a3557;
+
+  /* Marauder's Map */
+  --candle:      #f0a35e;
+  --candle-halo: rgba(240,163,94,0.3);
+  --wash:        rgba(240,163,94,0.18);
+  --parch-stain: rgba(122,111,86,.08);
+
+  /* type */
+  --display:      'Fredoka', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+  --body:         'Fredoka', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+  --wall-serif:   'Fredoka', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+  --wall-display: 'Fredoka', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+
+  /* box shapes */
+  --radius:            22px;
+  --radius-sm:         14px;
+  --card-edge:         var(--line);
+  --card-frame:        transparent;
+  --card-frame-style:  solid;
+  --wall-card-radius:  30px;
+  --wall-door-radius:  30px;
+  --wall-card-shadow:  0 0 0 3px #2a3557, 0 10px 0 #2a3557;
+
+  /* the kitchen wall's light and title */
+  --wall-foil:    #2a5ca8;
+  --title-1:      #2a5ca8;
+  --title-2:      #2a5ca8;
+  --title-3:      #b5501a;
+  --wall-shade-1: rgba(42,53,87,.10);
+  --wall-shade-2: rgba(42,53,87,.22);
+  --wall-shade-3: rgba(42,53,87,.08);
+  --wall-shade-4: rgba(42,53,87,.06);
+  --ground-foot:  #c5dd79;
+
+  /* the kit: Burrow Koin's pill and a face ring's keyline */
+  --kit-koin-1:    #ffffff;
+  --kit-koin-2:    #e3f1fc;
+  --kit-koin-edge: rgba(42,53,87,.25);
+  --kit-ring-dark: #2a3557;
+
+  /* ornament (client/src/themes.css draws it) */
+  --pattern-ink: rgba(255,255,255,.5);
+  --art-1:       #ffffff;
+  --art-2:       #ffe2a3;
+  --art-opacity: 1;
+  --ico-roof:    #e07a5f;
+  --ico-cream:   #fff3d6;
+  --ico-sky:     #8fc3ea;
+  --ico-orange:  #f0a35e;
+
+  /* Pat's door: her own colours, in this theme's hue (her words keep --pat-ink) */
+  --pat-door-1:    #3d7cc0;
+  --pat-door-2:    #2a5ca8;
+  --pat-door-line: #2a3557;
+
+  /* the Map's lettering and fine lines, in this theme's ink */
+  --map-ink:      #2a3557;
+  --map-ink-fine: #5a6a8f;
+
+  /* The Daily Burrow's paper and ink, in this theme's light */
+  --news-paper:   #fdfcf7;
+  --news-paper-2: #eef6fd;
+  --news-ink:     #1f2d4a;
+  --news-ink-2:   #44516b;
+  --news-rule:    #2a3557;
+}
+
+/* ---------------- GALAXY (house theme) ----------------
+   Deep space: cool panel-grey cards with square corners, a signal-yellow edge and a blue glow. */
+:root[data-theme="galaxy"],
+[data-theme-preview="galaxy"] {
+  /* ground */
+  --bg:         #0b0e1c;
+  --bg-2:       #05070f;
+
+  /* card surfaces */
+  --surface:    #eef1f6;
+  --surface-2:  #e1e6ee;
+  --surface-3:  #d0d7e2;
+
+  /* rules and keylines */
+  --line:       #ffd23f;
+  --line-soft:  #b9c2d2;
+
+  /* ink ON A CARD */
+  --ink:        #10141f;
+  --ink-2:      #434b5c;
+  --ink-3:      #6b7385;   /* decoration only, never text */
+
+  /* ink ON THE GROUND */
+  --on-bg:      #eef2ff;
+  --on-bg-2:    #b9c5de;
+  --on-bg-3:    #8996b2;
+  --on-accent:  #ffd23f;
+  --on-ok:      #7fe0a8;
+
+  /* accents */
+  --accent:     #1f56c0;
+  --accent-ink: #1b4fae;
+  --accent-2:   #0f6b5f;
+  --gold:       #d9b130;
+  --gold-ink:   #6b5308;
+  --disabled-bg: #d0d7e2;
+  --disabled-ink: #434b5c;
+  --disabled-line: #6b5308;
+
+  /* The Calendar */
+  --cal-family:    #0d6256;
+  --cal-work:      #1b4fae;
+  --cal-today:     #1b4fae;
+  --on-cal-family: #7fe0a8;
+  --on-cal-work:   #ffd23f;
+  --on-cal-today:  #ffd23f;
+
+  --glow:       rgba(120,150,255,.16);
+  --glow-2:     rgba(255,210,63,.14);
+  --backdrop:   rgba(11,14,28,.82);
+  --shadow:     0 0 0 1px rgba(255,210,63,.3), 0 0 26px rgba(70,110,255,.32);
+  --shadow-sm:  0 0 12px rgba(70,110,255,.3);
+
+  /* Marauder's Map */
+  --candle:      #ffd23f;
+  --candle-halo: rgba(255,210,63,0.3);
+  --wash:        rgba(255,210,63,0.18);
+  --parch-stain: rgba(122,111,86,.08);
+
+  /* type */
+  --display:      'Oxanium', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+  --body:         'Titillium Web', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+  --wall-serif:   'Titillium Web', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+  --wall-display: 'Oxanium', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+
+  /* box shapes */
+  --radius:            3px;
+  --radius-sm:         2px;
+  --card-edge:         var(--line);
+  --card-frame:        #a9b6cf;
+  --card-frame-style:  solid;
+  --wall-card-radius:  4px;
+  --wall-door-radius:  6px;
+  --wall-card-shadow:  0 0 0 2px var(--line), 0 0 36px rgba(70,110,255,.45);
+
+  /* the kitchen wall's light and title */
+  --wall-foil:    #fff6b8;
+  --title-1:      #fff6b8;
+  --title-2:      #ffd23f;
+  --title-3:      #d9b130;
+  --wall-shade-1: rgba(0,0,0,.25);
+  --wall-shade-2: rgba(0,0,0,.55);
+  --wall-shade-3: rgba(0,0,0,.3);
+  --wall-shade-4: rgba(0,0,0,.28);
+  --ground-foot:  var(--bg-2);
+
+  /* the kit: Burrow Koin's pill and a face ring's keyline */
+  --kit-koin-1:    #f4f6fa;
+  --kit-koin-2:    #dfe5ee;
+  --kit-koin-edge: rgba(31,86,192,.25);
+  --kit-ring-dark: #1b2a4a;
+
+  /* ornament (client/src/themes.css draws it) */
+  --pattern-ink: color-mix(in srgb, var(--on-bg) 22%, transparent);
+  --art-1:       var(--line);
+  --art-2:       var(--gold);
+  --art-opacity: .5;
+  --ico-roof:    transparent;
+  --ico-cream:   transparent;
+  --ico-sky:     transparent;
+  --ico-orange:  transparent;
+
+  /* Pat's door: her own colours, in this theme's hue (her words keep --pat-ink) */
+  --pat-door-1:    #1f56c0;
+  --pat-door-2:    #0f2f73;
+  --pat-door-line: #ffd23f;
+
+  /* the Map's lettering and fine lines, in this theme's ink */
+  --map-ink:      #1b2a4a;
+  --map-ink-fine: #4a5a7a;
+
+  /* The Daily Burrow's paper and ink, in this theme's light */
+  --news-paper:   #eef1f6;
+  --news-paper-2: #e1e6ee;
+  --news-ink:     #10141f;
+  --news-ink-2:   #434b5c;
+  --news-rule:    #1b2440;
+}
+
+/* ---------------- BANANA LAB (house theme) ----------------
+   Banana yellow and denim blue: round pale-yellow cards, a yellow edge, a dashed blueprint frame and chunky shadows. */
+:root[data-theme="banana-lab"],
+[data-theme-preview="banana-lab"] {
+  /* ground */
+  --bg:         #1b3664;
+  --bg-2:       #132849;
+
+  /* card surfaces */
+  --surface:    #fffbe6;
+  --surface-2:  #fff2c4;
+  --surface-3:  #fbe6a2;
+
+  /* rules and keylines */
+  --line:       #ffd51e;
+  --line-soft:  #f1dc82;
+
+  /* ink ON A CARD */
+  --ink:        #16223a;
+  --ink-2:      #4a4f5e;
+  --ink-3:      #737887;   /* decoration only, never text */
+
+  /* ink ON THE GROUND */
+  --on-bg:      #fffbe6;
+  --on-bg-2:    #ffe680;
+  --on-bg-3:    #c3cde0;
+  --on-accent:  #ffd51e;
+  --on-ok:      #a3e6aa;
+
+  /* accents */
+  --accent:     #2a5ba8;
+  --accent-ink: #234f94;
+  --accent-2:   #2f7046;
+  --gold:       #e8b800;
+  --gold-ink:   #6e5408;
+  --disabled-bg: #fbe6a2;
+  --disabled-ink: #4a4f5e;
+  --disabled-line: #6e5408;
+
+  /* The Calendar */
+  --cal-family:    #2f7046;
+  --cal-work:      #234f94;
+  --cal-today:     #234f94;
+  --on-cal-family: #a3e6aa;
+  --on-cal-work:   #ffd51e;
+  --on-cal-today:  #ffd51e;
+
+  --glow:       rgba(255,213,30,.20);
+  --glow-2:     rgba(42,91,168,.18);
+  --backdrop:   rgba(27,54,100,.78);
+  --shadow:     6px 6px 0 rgba(6,16,36,.55);
+  --shadow-sm:  3px 3px 0 rgba(6,16,36,.55);
+
+  /* Marauder's Map */
+  --candle:      #ffd51e;
+  --candle-halo: rgba(255,213,30,0.3);
+  --wash:        rgba(255,213,30,0.18);
+  --parch-stain: rgba(122,111,86,.08);
+
+  /* type */
+  --display:      'Baloo 2', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+  --body:         'Baloo 2', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+  --wall-serif:   'Baloo 2', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+  --wall-display: 'Baloo 2', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+
+  /* box shapes */
+  --radius:            16px;
+  --radius-sm:         10px;
+  --card-edge:         var(--line);
+  --card-frame:        #d8c25a;
+  --card-frame-style:  dashed;
+  --wall-card-radius:  24px;
+  --wall-door-radius:  24px;
+  --wall-card-shadow:  0 0 0 3px var(--line), 0 0 0 9px rgba(6,16,36,.25), 0 16px 0 rgba(6,16,36,.35);
+
+  /* the kitchen wall's light and title */
+  --wall-foil:    #fff7c2;
+  --title-1:      #fff7c2;
+  --title-2:      #ffd51e;
+  --title-3:      #e8b800;
+  --wall-shade-1: rgba(6,16,36,.2);
+  --wall-shade-2: rgba(6,16,36,.45);
+  --wall-shade-3: rgba(6,16,36,.25);
+  --wall-shade-4: rgba(6,16,36,.22);
+  --ground-foot:  var(--bg-2);
+
+  /* the kit: Burrow Koin's pill and a face ring's keyline */
+  --kit-koin-1:    #fffbe6;
+  --kit-koin-2:    #fff0b3;
+  --kit-koin-edge: rgba(27,54,100,.22);
+  --kit-ring-dark: #1b3664;
+
+  /* ornament (client/src/themes.css draws it) */
+  --pattern-ink: color-mix(in srgb, var(--line) 15%, transparent);
+  --art-1:       var(--line);
+  --art-2:       var(--gold);
+  --art-opacity: .5;
+  --ico-roof:    transparent;
+  --ico-cream:   transparent;
+  --ico-sky:     transparent;
+  --ico-orange:  transparent;
+
+  /* Pat's door: her own colours, in this theme's hue (her words keep --pat-ink) */
+  --pat-door-1:    #2a5ba8;
+  --pat-door-2:    #173a70;
+  --pat-door-line: #ffd51e;
+
+  /* the Map's lettering and fine lines, in this theme's ink */
+  --map-ink:      #1b3664;
+  --map-ink-fine: #4a6aa0;
+
+  /* The Daily Burrow's paper and ink, in this theme's light */
+  --news-paper:   #fffbe6;
+  --news-paper-2: #fff2c4;
+  --news-ink:     #16223a;
+  --news-ink-2:   #4a4f5e;
+  --news-rule:    #1b3664;
+}
+
+/* ============================================================
    CONTRACT FOR PHASE 1
 
    1. No component may hardcode a colour. Every colour is a token above.
@@ -495,6 +1121,7 @@
    4. The Scriptorium review card is the one surface that carries NO ornament.
       Ornament lives in the chrome and in celebration moments.
    5. Any new theme adds a [data-theme="…"] block of the same shape and
-      touches nothing else. If a theme needs a layout change, the design
-      is wrong, not the theme.
+      touches nothing else (a house theme also adds its ornament to
+      client/src/themes.css and its entry to shared/house-themes.ts). If a
+      theme needs a layout change, the design is wrong, not the theme.
    ============================================================ */

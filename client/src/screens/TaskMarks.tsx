@@ -12,6 +12,7 @@
  * 96 px or more (ISC-74). It asks for its file at low priority, which also keeps a page rendered on the
  * server from preloading every task's picture. No inline style: the tasks screens hold none (tasks-ui).
  */
+import { useHouseTheme } from '../theme.ts';
 import { useState } from 'react';
 import { taskPicture, TASK_PICTURE_FALLBACK } from '../../../shared/tasks-pictures.ts';
 import { kitPicture } from '../wall/kit/kit.ts';
@@ -34,7 +35,8 @@ export type TaskPictureMarkProps = {
 export function TaskPictureMark({ picture, name, size, on = 'card', fill = false }: TaskPictureMarkProps) {
   const key = taskPicture(picture, name);
   const [failed, setFailed] = useState<string[]>([]);
-  const drawn = [key, TASK_PICTURE_FALLBACK].map((each) => kitPicture('task', each, on)).find((each) => each && !failed.includes(each.src)) ?? null;
+  const theme = useHouseTheme();
+  const drawn = [key, TASK_PICTURE_FALLBACK].map((each) => kitPicture('task', each, on, undefined, theme)).find((each) => each && !failed.includes(each.src)) ?? null;
   return (
     <span className="tasks-kit-picture" data-task-picture={key} data-fill={fill ? '' : undefined} aria-hidden="true">
       {drawn ? <img className="tasks-kit-img" src={drawn.src} alt={drawn.label} width={size} height={size} draggable={false} fetchPriority="low"

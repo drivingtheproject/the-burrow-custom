@@ -9,12 +9,13 @@
  */
 import { useState } from 'react';
 import { kitPicture, type KitLists } from '../kit/kit.ts';
+import { useHouseTheme } from '../../theme.ts';
 
 /** The masthead's size on the page, in CSS px: the kit's 1800 by 250 at 1400 wide. */
 export const MASTHEAD_PX = { width: 1400, height: 194 } as const;
 
 export function Masthead({ kit }: { kit?: KitLists }) {
-  const picture = kitPicture('root', 'masthead', 'card', kit);
+  const picture = kitPicture('root', 'masthead', 'card', kit, useHouseTheme());
   const [failed, setFailed] = useState<string | null>(null);
   if (!picture || failed === picture.src) return <h1 className="wall-front-title">The Daily Burrow</h1>;
   return (
